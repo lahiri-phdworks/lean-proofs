@@ -1,4 +1,5 @@
 import Lean
+import InitProject.GamblersRuin
 
 set_option warningAsError true
 
@@ -502,6 +503,30 @@ private theorem nat_above (x : Rat) : ∃ n : Nat, x < (n : Rat) := by
   have h : x ≤ (n : Rat) := by
     exact Rat.le_trans Rat.le_ceil (by simpa only [Rat.intCast_natCast] using (Rat.intCast_le_intCast.mpr hc))
   exact ⟨n+1, by grind⟩
+
+/-- The expected duration of the fair game, defined as the limit of
+the cutoff expectations, is exactly i times the distance to the target. -/
+theorem GamblersRuin.expected_duration (target i : Nat) (hi : i ≤ target) :
+    Converges (fun n => GamblersRuin.duration target n i)
+      ((i : Rat) * (target - (i : Rat))) := by
+  intro ε hε
+  let c := (target : Rat) * target
+  let v := GamblersRuin.potential target i
+  obtain ⟨N, hN⟩ := nat_above (c * v / ε)
+  refine ⟨N, ?_⟩
+  intro n hn
+  have upper := (Rat.div_lt_iff hε).mp hN
+  have large := Rat.mul_le_mul_of_nonneg_right (Rat.natCast_le_natCast.mpr hn)
+    (Rat.le_of_lt hε)
+  obtain ⟨_, gap, bound⟩ := GamblersRuin.cutoff_bound target n i hi
+  have hc : 0 ≤ c := Rat.mul_nonneg (by grind) (by grind)
+  have extra := Rat.mul_nonneg hc gap
+  change v - ε < _ ∧ _ < v + ε
+  by_cases close : v - GamblersRuin.duration target n i < ε
+  · grind
+  have contra := Rat.mul_le_mul_of_nonneg_left (show ε ≤ v - GamblersRuin.duration target n i by grind)
+    (show 0 ≤ (n : Rat) by grind)
+  grind
 
 /-- The reciprocal linear bound comes from Bernoulli's inequality. -/
 theorem geometric_linear_bound (r : Rat) (hr : 0 ≤ r) (hr' : r ≤ 1) (n : Nat) :

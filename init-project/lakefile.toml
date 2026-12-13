@@ -1,4 +1,4 @@
-name = "init_project"
+name = "init-project"
 version = "0.1.0"
 keywords = ["math"]
 defaultTargets = ["InitProject"]
