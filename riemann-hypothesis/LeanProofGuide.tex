@@ -1,0 +1,562 @@
+\documentclass[acmsmall,nonacm]{acmart}
+\settopmatter{printacmref=false,printfolios=true}
+\setcopyright{none}
+\renewcommand\footnotetextcopyrightpermission[1]{}
+\usepackage{microtype}
+\newcommand{\file}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\Rpart}{\operatorname{Re}}
+\newcommand{\nextpage}{\clearpage}
+\raggedbottom
+\setlength{\emergencystretch}{2em}
+\begin{document}
+\title{Reading the Riemann Hypothesis Proof in Lean}
+\subtitle{A guide to the source files, the mathematics and the build history}
+\author{Lean workspace study notes}
+\authorsaddresses{}
+\date{13 December 2026}
+\begin{abstract}
+A single line in \file{src/Main.lean} applies a theorem about Dirichlet
+$L$-functions to the Riemann zeta function. We trace its dependencies through
+the 809 project modules, first using a small probability proof to explain
+Lean syntax. We also reconstruct two build attempts and explain which parts
+of a reported 78-hour wait the surviving files can account for.
+\end{abstract}
+\maketitle
+\raggedright
+\section{Two independent projects}
+The workspace is \file{/root/workdir/workspaces/lean4proofs}. Its two
+subdirectories have separate toolchains, dependency lists and build outputs.
+Paths in this guide start in \file{riemann-hypothesis/} unless a different
+base is given.
+
+\begin{center}\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+ & \file{init_project/} & \file{riemann-hypothesis/}\\
+\midrule
+Subject & Probability & Analytic number theory\\
+Lean & 4.36.0 & 4.37.0-rc1\\
+Entry file & \file{InitProject.lean} & \file{src/Main.lean}\\
+Default targets & \file{InitProject} & \file{Lib}, \file{New}, \file{Main}\\
+Disk use with dependencies & 7.4 GiB & 32 GiB\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Where to begin}
+Read the following line from \file{src/Main.lean} twice, once now and once
+after Section~\ref{sec:end}.
+\begin{verbatim}
+theorem riemannHypothesis : RiemannHypothesis :=
+  New.zeta_zeros_on_line New.grh
+\end{verbatim}
+The lowercase name identifies the result. The uppercase name identifies
+the proposition defined by Mathlib. The expression after \verb|:=| gives
+evidence for that proposition. Its shape is the familiar rule
+\[
+  \frac{A\Rightarrow B\qquad A}{B}.
+\]
+Here $A$ excludes certain zeros to the right of a vertical line. The
+implication converts that exclusion into the Riemann Hypothesis, $B$.
+Most of the work goes into proving $A$.
+
+\subsection{Scope}
+This guide describes the local checkout \file{fb797a385f9} as inspected on 13 December 2026.
+It explains the proof strategy and selected declarations. The repository's
+\file{GUIDE.md}, \file{CONTENTS.md} and \file{INDEX.md} provide a glossary,
+a file catalogue and a result index for deeper study.
+
+\nextpage
+\section{Reconstructing the 78-hour wait}
+The strongest timing evidence comes from two sources. Shell history records
+when a command began. A compiled module's modification time records when
+that output was written. Neither measures uninterrupted CPU work.
+
+\begin{center}\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+December 2026 & UTC & Observation\\
+\midrule
+7 & 18:05:42 & First recorded \file{lake build} in the checkout\\
+7 & 18:07:56 & Earliest surviving Mathlib package output\\
+7 & 18:09:20 & Earliest surviving TauCeti output\\
+7 & 18:26:54 & Last observed outputs that day in these packages\\
+12 & 06:28:43 & Second recorded \file{lake build}\\
+12 & 06:28:50 & Mathlib package outputs resume\\
+12 & 07:07:28 & TauCeti outputs resume\\
+12 & 07:08:15 & First project output, \file{Lib/Speed.olean}\\
+12 & 10:49:19 & \file{New/Reduction/OneSidedBound.olean}\\
+12 & 10:49:23 & \file{New/Main.olean}\\
+12 & 10:49:26 & \file{Main.olean}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{The second command reached the final module in 4 hours, 20 minutes
+and 43 seconds.} The final three output times span about seven seconds.
+That interval measures the gap between completions, not how long the three
+proofs took to check. The four-day gap in outputs could include downtime,
+an interrupted process or other activity. A complete log would be needed
+to attribute the reported 78 hours to particular causes.
+
+\subsection{How much work was available?}
+The local source counts include comments and blank lines. The compiled
+counts cover \file{.olean} files under each package's build library.
+\begin{center}\small
+\begin{tabular}{@{}lrr@{}}\toprule
+Source & Files & Lines\\\midrule
+\file{src/Lib/} &502&295,493\\
+\file{src/New/} &305&195,528\\
+\file{src/Statements.lean} &1&20\\
+\file{src/Main.lean} &1&26\\\midrule
+Total &809&491,067\\\bottomrule
+\end{tabular}\qquad
+\begin{tabular}{@{}lr@{}}\toprule
+Package & Modules\\\midrule
+Mathlib &8,729\\
+TauCeti &4,926\\
+Project &809\\
+Batteries and Aesop &320\\
+Other packages &111\\\midrule
+Total &14,895\\\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{The most useful clue}
+The observed command sequence goes from cloning the repository to
+\file{lake build} without the project's recommended \file{lake exe cache get}.
+With no matching cached outputs, Lake may have to build dependencies from
+source. This is a plausible contributor to the wait. The counts above
+cannot distinguish downloaded modules from locally compiled ones.
+Section~\ref{sec:run} gives the commands for both fresh and existing checkouts.
+
+\nextpage
+\section{What Lake and Lean do during a build}
+\subsection{Choose a compiler and a set of targets}
+The toolchain manager Elan reads \file{lean-toolchain}. Lake reads
+\file{lakefile.toml} and the resolved dependencies in \file{lake-manifest.json}.
+The RH configuration includes these lines.
+\begin{verbatim}
+name = "GRH"
+srcDir = "src"
+defaultTargets = ["Lib", "New", "Main"]
+moreLeanArgs = ["--tstack=400000"]
+\end{verbatim}
+The last line increases the thread stack allowance. The option
+\file{maxHeartbeats = 200000} supplies a default work limit for elaboration.
+A heartbeat measures computational effort. It cannot be converted directly
+to seconds. The project pins Mathlib and TauCeti to specific commits, so
+a cached module must match the relevant build inputs.
+
+\subsection{Order the work}
+An import such as \file{New.Reduction.OneSidedBound} corresponds to
+\file{src/New/Reduction/OneSidedBound.lean}. Lake follows imports to
+determine which results each module needs. Independent jobs can overlap.
+A chain of dependent imports forces later jobs to wait. Eight CPU cores
+were visible during inspection, but the historical load is unknown.
+The two projects also select different Lean versions, which limits reuse
+of compiled files between them.
+
+\subsection{Turn text into a proof}
+Consider the identity $(x+1)^2=x^2+2x+1$ over the real numbers.
+\begin{enumerate}
+\item \textbf{Parsing.} Lean identifies the variable, powers, multiplications,
+additions and equality. Parentheses determine which expression is squared.
+\item \textbf{Elaboration.} Lean resolves the types and implicit arguments.
+For real $x$, the numeral $1$ in $x+1$ denotes a real number. Typeclass
+inference supplies the appropriate addition and multiplication operations.
+\item \textbf{Tactics.} The tactic \file{ring} can normalize both sides of
+this polynomial equality and construct a proof. Other goals may need
+rewriting, case splits or a search through many possible lemmas.
+\item \textbf{Kernel checking.} The kernel checks the resulting proof
+term against the proposition. In the propositions-as-types interpretation,
+a proof of $P$ is a term of type $P$. Tactics help construct that term.
+\end{enumerate}
+
+\subsection{Save the result}
+Dependencies live in \file{.lake/packages/}. The project's compiled library
+is in \file{.lake/build/lib/lean/}. An \file{.olean} stores compiled module
+data. An \file{.ilean} supports editor features. A \file{.trace} records
+build information used to check whether work is current. The build can
+also produce intermediate \file{.ir} files and generated C code.
+Changing a widely imported module can invalidate many dependent outputs.
+
+\nextpage
+\section{A smaller proof to learn Lean}
+In \file{../init_project/}, start with \file{InitProject.lean}.
+\file{BenchmarkProofs.lean} differs only in formatting at two places.
+\file{InitProject/Basic.lean} contains the starter definition of
+\file{hello}. The probability definitions are in the namespace \file{ProbBMC}.
+
+\subsection{Keep two numbers for each experiment}
+\begin{verbatim}
+structure Moments where
+  numerator : Rat
+  mass : Rat
+  deriving DecidableEq
+
+def Moments.mean (m : Moments) : Rat :=
+  m.numerator / m.mass
+\end{verbatim}
+The type \file{Rat} represents rational numbers. The pair $(N,P)$ records
+the weighted accepted return and the probability of acceptance.
+\file{DecidableEq} supplies a way to decide equality of pairs.
+For $P>0$ the conditional mean is $N/P$. If a fair die is accepted
+only when even, the surviving values are $2,4,6$, each with original
+weight $1/6$. Thus
+\[
+ P=\tfrac36=\tfrac12,\qquad N=\tfrac{2+4+6}{6}=2,\qquad N/P=4.
+\]
+The function \file{observe} returns $(x,1)$ on success and $(0,0)$ on
+failure. The function \file{condition} filters paths and divides surviving
+weights by their total. It returns \file{none} if that total is zero.
+This explicitly handles the case in which a conditional distribution is
+undefined.
+
+\subsection{Combine experiments}
+\begin{verbatim}
+def bern (p : Rat) (heads tails : Moments) : Moments :=
+  (heads.scale p).add (tails.scale (1 - p))
+\end{verbatim}
+Both coordinates follow the rule $pH+(1-p)T$. For a fair coin returning
+10 or 4 with both outcomes accepted, the pair is $(7,1)$. The definition
+permits any rational input. The probability interpretation requires
+$0\leq p\leq1$.
+
+\subsection{Prove that scaling commutes with summation}
+At line 55, \file{pathMoments_reweight} says that multiplying every path
+weight by $w$ before adding gives the same result as scaling the final
+pair by $w$. Its proof uses \file{induction paths with}.
+\begin{enumerate}
+\item For \file{nil}, the empty list, both sides are $(0,0)$.
+\item For \file{cons path rest ih}, write $u$ for the first contribution
+and $v$ for the sum over the rest. The induction hypothesis \file{ih}
+identifies the reweighted tail with $wv$.
+\item The tactic \file{simp} unfolds definitions and uses \file{ih}.
+The remaining equality in each coordinate is $wu+wv=w(u+v)$.
+The tactic \file{grind} closes the remaining goals.
+\end{enumerate}
+Next read \file{condition_positive} at line 66 and \file{geo1Plus_step}
+at line 317 to see normalization and a recursive coin experiment.
+
+\nextpage
+\section{From primes to a statement in Lean}
+Let $\pi(x)$ count the primes at most $x$. For example, $\pi(10)=4$
+because the primes are $2,3,5,7$. The prime number theorem says that
+$\pi(x)/(x/\log x)$ approaches 1 as $x$ grows. A deeper question asks how
+large the fluctuations around a good approximation can be.
+
+\subsection{Why a function of complex numbers enters the problem}
+Write $s=a+bi$ with $i^2=-1$. Its real part is $\Rpart(s)=a$, written
+\file{s.re} in Lean. For $\Rpart(s)>1$,
+\[
+ \zeta(s)=\sum_{n=1}^{\infty}\frac1{n^s}
+ =\prod_{p\ {\rm prime}}\frac1{1-p^{-s}}.
+\]
+Expanding each factor as $1+p^{-s}+p^{-2s}+\cdots$ explains the product.
+Unique factorization gives each positive integer exactly once. For
+example, $12^{-s}$ comes from $2^{-2s}3^{-s}$. At $s=2$ the sum equals
+$\pi^2/6$. Here $\pi$ is the circle constant.
+
+Analytic continuation extends the function beyond the region where that
+series converges, with a pole at $1$. A zero is an input giving output
+zero. The trivial zeros are $-2,-4,-6,\ldots$. The Riemann Hypothesis
+says that every nontrivial zero lies on $\Rpart(s)=1/2$.
+
+\begin{center}
+\setlength{\unitlength}{1pt}
+\begin{picture}(290,84)
+\put(15,19){\vector(1,0){257}}
+\put(60,8){\vector(0,1){68}}
+\put(230,9){\line(0,1){61}}
+\put(145,9){\line(0,1){61}}
+\put(111,45){\circle{5}}\put(179,45){\circle{5}}
+\put(116,45){\vector(1,0){58}}
+\put(96,54){\small $s$}\put(175,54){\small $1-\bar s$}
+\put(56,0){$0$}\put(137,0){$1/2$}\put(228,0){$1$}
+\put(270,25){$\Rpart(s)$}\put(22,71){$\operatorname{Im}(s)$}
+\end{picture}
+
+\small A hypothetical point and its reflection across the critical line.
+\end{center}
+
+\subsection{Read the exact exclusions}
+The definition \file{RiemannZetaZerosOnLine} in \file{src/Statements.lean}
+has the following mathematical translation.
+\[
+\begin{aligned}
+ \forall s\in\mathbb C,\quad &\zeta(s)=0 \ \Longrightarrow\
+  \neg\exists n\in\mathbb N,\ s=-2(n+1)\\
+ &\hspace{16mm}\Longrightarrow\ s\ne1\ \Longrightarrow\ \Rpart(s)=1/2.
+\end{aligned}
+\]
+Read the arrows as successive assumptions. Lean's natural numbers start
+at zero, so $-2(n+1)$ enumerates precisely the negative even integers.
+The explicit $s\ne1$ excludes the pole. The file imports Mathlib and
+defines propositions. Their proofs enter through \file{src/Main.lean}.
+
+\nextpage
+\section{A map of the mathematical source}
+\subsection{Background results in \file{src/Lib/}}
+These modules develop supporting mathematics. None imports the project's
+\file{New} modules. The names below are relative to \file{src/Lib/}.
+
+\begin{center}\small
+\begin{tabular}{@{}p{.40\linewidth}p{.54\linewidth}@{}}
+\toprule
+Folders or files & Mathematical role\\\midrule
+\file{Adelic/}, \file{ClassField/}, \file{Cyclotomic/}, \file{CM/} &
+Combine local information at primes, study number fields, roots of unity
+and complex multiplication.\\[3pt]
+\file{Analytic/}, \file{General/}, \file{Cite/} &
+Supply analytic arguments, general lemmas and supporting results.\\[3pt]
+\file{GLn/}, \file{LocalGL/}, \file{DiscreteSeries/} &
+Study invertible matrices and ways that groups act on vector spaces.\\[3pt]
+\file{Cohomology/}, \file{GaloisRep/}, \file{PadicHodge/}, \file{PadicComparison/} &
+Relate arithmetic symmetries, geometry and number systems built around
+a prime $p$.\\[3pt]
+\file{Shimura/}, \file{SiegelWeil/}, \file{Weil/} &
+Develop geometric spaces, theta functions and the representations
+used to study them.\\[3pt]
+\file{Base.lean}, \file{Cite.lean}, \file{Speed.lean} &
+Shared foundations, imports and settings. The last file adjusts instance
+priorities and simplification rules.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{The argument in \file{src/New/}}
+Read these folders by purpose. Dependencies cross folder boundaries.
+\begin{description}
+\item[\file{Reduction/}] Defines parameters, lattices, heights and prime
+sums. It also brings the separate estimates together.
+\item[\file{Derivatives/}] Uses derivatives of theta functions to obtain
+prime-counting and divisibility information.
+\item[\file{UpperBound/}] Constructs chains of maps called lifts and bounds
+the sizes of their outputs.
+\item[\file{Spanning/}] Uses a second moment, a quantity involving squares,
+to show that the images cover enough independent directions.
+\item[\file{Determinant/}] Studies a chain of lifts through determinants.
+The elementary model is the area scaling factor $|ad-bc|$ of a
+two-dimensional matrix.
+\item[\file{OneLift/}] Relates an individual lift to norms, heights and
+special values of Hecke $L$-functions.
+\item[\file{Congruences/}] Controls arithmetic losses using congruences,
+Galois representations and the choice of twists. The elementary model
+$17\equiv2\pmod5$ means that 5 divides the difference.
+\item[\file{Appendix/}] Supplies supplementary discrete series results.
+\end{description}
+The mathematical argument ends in \file{src/New/Main.lean}. The shorter
+\file{src/Main.lean} then exports the five public results.
+
+\nextpage
+\section{The key comparison}
+All paths in this section are relative to \file{src/New/}. Start with
+\file{Reduction/Data/AdmissibleData.lean} for the data bundle $D$ and
+\file{Reduction/PrimeSums.lean} for the quantity \file{D.totalRemainder}.
+It adds the differences between weighted prime sums and their main term.
+
+\subsection{Three results control the same quantity}
+A lattice is a repeating grid. Its covolume measures the volume of a
+fundamental cell. For example, the grid generated by $(2,0)$ and $(0,3)$
+has cell area 6 and index 6 inside the integer grid. The formal argument
+uses more elaborate lattices and compares a logarithmic volume with a
+correction for the index.
+\begin{enumerate}
+\item \textbf{A, short forms.} In \file{Reduction/ShortAndEnough.lean},
+\file{span_short_integralRamified_eq_top} supplies spanning by small
+integral objects. The declaration \file{indexLe_normalizedPoincare}
+controls an index.
+\item \textbf{B, enough forms.} In the same file, \file{enough_forms}
+controls how many translates are needed to reach a large part of the
+target. In the plane, the two vectors $(1,0)$ and $(0,1)$ suffice to
+reach every $(a,b)$. Here the dimension estimate is quantitative.
+\item \textbf{C, integral forms are long.} In
+\file{Determinant/Twist/LongForms.lean}, \file{integral_forms_long}
+gives the opposing lower estimate.
+\end{enumerate}
+
+\subsection{Why the common term cancels}
+As a warm-up, $100\leq V\leq100-5R+10$ implies $5R\leq10$, so $R\leq2$.
+The introduction to \file{Reduction/MainInequality.lean} gives a similar
+schematic comparison. With dimension $k$, $n$ selected forms, a common
+term $M$ and index correction $\delta$, it reads, up to error terms,
+\[
+ M\ \leq\ \frac{V+2\delta}{k}\ \leq\ M-\frac nk mR .
+\]
+Subtracting $M$ leaves the remainder controlled by the errors. Keeping
+those errors is essential. At line 135 the exact theorem
+\file{star_inequality} has conclusion
+\[
+ \boxed{m\cdot R_{\rm total}\leq f\,a\,(\log b)^5}.
+\]
+Here $m$ counts lifts, $f$ counts infinite places of the chosen field,
+$a=xb$ and \file{D.logB} is $\log b$. The proof begins with
+\file{obtain} applied to \file{D.enough_forms}. It extracts positive
+dimension, a finite set of transformations, a bound on its size and a
+lower bound on the dimension reached. These facts allow comparison of
+the upper and lower estimates on the selected family.
+
+\nextpage
+\section{Turning a prime estimate into a zero-free region}
+Paths here are relative to \file{src/New/Reduction/}. The total remainder
+from the previous page must first be related to a particular weighted
+prime-power sum. The two remainders have different definitions.
+
+\subsection{Which primes enter the sum?}
+In \file{Zeros/PrimeError.lean}, line 76, \file{primeRemainder} represents
+\[
+ R_{d,Q}(x)=\sum_{n\leq x}\lambda(n)
+ \left(\frac1n-\frac1x\right)-\frac{\log x}{\varphi(Q)}-c_{d,Q}.
+\]
+Here $\varphi(Q)$ counts the invertible residue classes modulo $Q$.
+The weight is zero unless $n\equiv1\pmod Q$. Otherwise it equals
+$\Lambda(n)(1-(n/d))$, where $\Lambda(p^k)=\log p$ for prime powers
+with $k\geq1$ and vanishes elsewhere. The Legendre symbol $(n/d)$ takes
+values $-1,0,1$ for the odd primes $d$ used here. The constant comes
+from a mean of logarithmic derivatives.
+
+\subsection{Where the exponent comes from}
+In \file{OneSidedBound.lean}, the chosen data satisfy $m\geq\sqrt x$
+and $\log b\leq2x^\delta$ for $0<\delta<1/100$. After the comparison
+of remainders a term is bounded by
+\[
+ \frac{(\log b)^6}{m}\leq
+ \frac{(2x^\delta)^6}{\sqrt x}=64x^{-1/2+6\delta}.
+\]
+The proof controls additional terms at a larger cutoff using the prime
+number theorem. It then passes from integer $x$ to real $y$ by comparing
+$y$ with $\lfloor y\rfloor$. For each $\varepsilon>0$ choose $\delta$
+small enough that $6\delta\leq\varepsilon$. Line 193,
+\file{eventually_primeRemainder_le_mul_rpow}, gives
+\[
+ R_{d,Q}(y)\leq(128\varphi(Q)+32)y^{-1/2+\varepsilon}
+\]
+for all sufficiently large $y$, provided $Q>0$, $18480\mid Q$ and
+$d$ is prime with $d\equiv Q/2-1\pmod Q$. This bounds the remainder
+from above. An absolute-value estimate would require more information.
+
+\subsection{The analytic implication}
+At line 111 of \file{Zeros/Criterion.lean}, the theorem
+\file{New.LFunction_ne_zero_of_primeRemainder_le} uses $8\mid Q$,
+$d_0\equiv7\pmod8$, $\gcd(d_0,Q)=1$ and $\beta>1/2$. For every prime
+$d\equiv d_0\pmod Q$ it requires an eventual bound $R_{d,Q}(x)\leq
+A x^{\beta-1}$. The proof compares zero multiplicities with those of
+quadratically twisted functions. It concludes that all characters modulo
+$Q$ have $L(\rho,\chi)\ne0$ when $\rho\ne1$ and $\Rpart(\rho)>\beta$.
+The decay exponent alone would not justify that implication.
+
+\nextpage
+\section{Finishing the argument}\label{sec:end}
+For $\Rpart(s)>1$, a Dirichlet character $\chi$ gives
+$L(s,\chi)=\sum_{n\geq1}\chi(n)n^{-s}$. The character modulo 1 assigns
+weight 1 everywhere. Its $L$-function is $\zeta$. The proof first
+handles the whole family and then specializes.
+
+\subsection{Read \file{New.grh} at line 230 of \file{OneSidedBound.lean}}
+\begin{enumerate}
+\item Introduce the positive modulus $q$, character $\chi$, point $\rho$,
+assumption $\Rpart(\rho)>1/2$ and exception $\chi\ne1$ or $\rho\ne1$.
+If $\rho=1$, a prior nonvanishing result handles the permitted case.
+\item Use \file{exists_between} to choose $1/2<\beta<\Rpart(\rho)$.
+For example, if $\Rpart(\rho)=0.8$, choose $\beta=0.65$.
+Taking $\varepsilon=\beta-1/2$ gives $-1/2+\varepsilon=\beta-1$.
+\item Set $Q=18480q$ and $d_0=9240q-1$. Then $d_0\equiv7\pmod8$.
+Since $Q=2(d_0+1)$, the odd number $d_0$ is coprime to $Q$.
+These choices match the hypotheses of both preceding theorems.
+\item Apply the criterion to the character induced at modulus $Q$.
+The change-of-level identity expresses the induced value as the original
+value times finitely many factors. Since this product is nonzero, its
+first factor is nonzero. Lean uses \file{left_ne_zero_of_mul}.
+\end{enumerate}
+
+\subsection{Reflect zeros and specialize to the zeta function}
+In \file{src/New/Main.lean}, \file{New.zeros_on_line} invokes a
+TauCeti equivalence using the functional equation. A zero inside the
+strip at $s$ yields one at $1-s$ for the inverse character. Conjugation
+gives the reflected point $1-\bar s$ for the original character.
+A real part of $0.3$ would therefore give one of $0.7$, contradicting
+the half-plane result. Only $1/2$ remains.
+
+The following is the proof body of \file{New.zeta_zeros_on_line}.
+\begin{verbatim}
+  apply TauCeti.riemannHypothesis_iff_mem_Ioo.mpr
+  intro s hz hs
+  apply New.zeros_on_line h 1 1 s hs.1 hs.2
+  simpa only [LFunction_modOne_eq] using hz
+\end{verbatim}
+The first line reduces the goal to the open strip. The second introduces
+a zero and its strip membership. In the third, \file{h} is the half-plane
+result, the two ones select modulus and character, and \file{hs.1} and
+\file{hs.2} give the two strict inequalities. The last line rewrites the
+modulus-one function as $\zeta$. Finally \file{src/Main.lean} supplies
+\file{New.grh} as the argument \file{h} in the opening proof.
+
+\subsection{A tactic reference for reading the source}
+\begin{center}\small
+\begin{tabular}{@{}ll@{}}\toprule
+Lean tactic & What to look for in the proof\\\midrule
+\file{intro}, \file{have} & Introduce a hypothesis or establish a local fact.\\
+\file{obtain}, \file{induction} & Extract witnesses or prove successive cases.\\
+\file{apply}, \file{refine} & Reduce the goal to smaller proof obligations.\\
+\file{rw}, \file{simp} & Rewrite by an equality or simplify with known rules.\\
+\file{ring}, \file{omega} & Solve polynomial identities or linear integer arithmetic.\\
+\file{grind}, \file{exact} & Automate reasoning or supply the finished proof.\\
+\bottomrule\end{tabular}
+\end{center}
+\nextpage
+\section{Reproduce the checks}\label{sec:run}
+Run the following commands from the \file{riemann-hypothesis/} directory.
+For a fresh clone the repository recommends restoring the caches before
+editing the sources or configuration.
+\begin{verbatim}
+lake exe cache get
+lake build
+\end{verbatim}
+The cache helper requests Mathlib, TauCeti and project artifacts in that
+order. See \file{CACHE.md} for details. In the existing checkout preserve
+\file{.lake/}. Use \file{lake build} for an incremental build or
+\file{lake build Main} for the main target and its dependencies. To capture
+a future run in zsh, including timing and diagnostics, use
+\begin{verbatim}
+set -o pipefail
+{ time lake build } 2>&1 | tee build.log
+\end{verbatim}
+In another terminal, \file{htop} can show busy processes, \file{free -h}
+shows memory use and \verb|du -sh .lake/*| reports disk use.
+
+\subsection{Inspect the assumptions of the compiled results}
+\begin{verbatim}
+lake env lean scripts/PrintAxioms.lean
+\end{verbatim}
+This command imported \file{Main} and exited successfully during inspection.
+It reported the same three axioms for every declaration below.
+\begin{center}\small
+\begin{tabular}{@{}ll@{}}\toprule
+Declaration in \file{src/Main.lean} & Conclusion\\\midrule
+\file{riemannHypothesis} & Mathlib's RH statement\\
+\file{riemannZeta_eq_zero_re} & Explicit zeta statement\\
+\file{LFunction_ne_zero_of_half_lt_re} & Half-plane nonvanishing\\
+\file{LFunction_eq_zero_re} & Critical-strip zeros on the line\\
+\file{LFunction_eq_zero_re_of_isPrimitive} & Primitive character case\\
+\bottomrule
+\end{tabular}
+\end{center}
+\file{propext} identifies logically equivalent propositions.
+\file{Classical.choice} selects an element of a nonempty type.
+\file{Quot.sound} equates quotient representatives related by the
+defining relation. No result reported \file{sorryAx}, which Lean uses
+for admitted proofs. The separate \file{Challenge.lean} intentionally
+uses placeholders to specify comparison targets.
+
+\textbf{Limit of this check.} Printing dependencies inspects imported
+declarations. It does not independently replay the kernel checks on
+every proof. No separate comparator run or full rebuild was performed
+for this guide.
+
+\subsection{A reading exercise}
+Return to the first page. Identify the proof of $A$, the implication
+$A\Rightarrow B$ and the final application. Then follow the imports
+backward to \file{star_inequality}. For the mathematical sources and
+attribution, consult \file{REFERENCES.md} and \file{ATTRIBUTION.md}.
+\end{document}
