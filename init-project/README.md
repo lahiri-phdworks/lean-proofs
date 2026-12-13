@@ -1,5 +1,7 @@
 # init-project
 
+[Read the illustrated PDF](GamblersRuin.pdf) · [LaTeX source](GamblersRuin.tex) · [View the printed calculations](Walkthrough.txt)
+
 ## Gambler's ruin — how many tosses until the game ends?
 
 Start with $i$ coins and choose a target $N$ with $0\le i\le N$.
@@ -96,19 +98,21 @@ even for the endpoint cases. The formal model defines the unbounded mean
 through these cutoff expectations. It does not construct an infinite
 probability space.
 
-### Build and experiment
+### Run the walkthrough
 
-Run `lake build` from this directory. To check the result and a small
-example, save the following as `Check.lean` here and run
-`lake env lean Check.lean`.
+From this directory, run
 
-```lean
-import InitProject
-open ProbBMC.GamblersRuin
-
-#eval duration 3 4 1
-#check expected_duration
-#print axioms expected_duration
+```sh
+lake build
+lake env lean Walkthrough.lean
 ```
 
-The first command gives $15/8$.
+[Walkthrough.lean](Walkthrough.lean) prints the two-toss calculation, seven
+cutoff averages, the product at each balance for target 4, an error bound
+and the 21-toss example. It checks the last example in Lean and prints
+the axioms of the general theorem. To save a fresh copy of the output,
+run `lake env lean Walkthrough.lean > Walkthrough.txt`.
+
+To rebuild the PDF with LaTeX, run
+`latexmk -pdf -outdir=/tmp/ruin-book GamblersRuin.tex` and look in
+`/tmp/ruin-book` for the result.

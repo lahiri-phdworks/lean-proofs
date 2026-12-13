@@ -6,7 +6,7 @@ you want to study.
 
 | Project | Lean | Start here |
 | --- | --- | --- |
-| [Probability and random walks](init-project/) | 4.36.0 | [Gambler's ruin walkthrough](init-project/README.md) |
+| [Probability and random walks](init-project/) | 4.36.0 | [Gambler's ruin (PDF)](init-project/GamblersRuin.pdf) · [Printed calculations](init-project/Walkthrough.txt) |
 | [Riemann hypothesis](riemann-hypothesis/) | 4.37.0-rc1 | [Reading guide (PDF)](riemann-hypothesis/LeanProofGuide.pdf) · [LaTeX source](riemann-hypothesis/LeanProofGuide.tex) |
 
 ## How long does a fair coin game last?
@@ -21,6 +21,7 @@ With Elan and Lake installed, build the probability project from the repository 
 ```sh
 cd init-project
 lake build
+lake env lean Walkthrough.lean
 ```
 
 ## Reading the Riemann hypothesis formalization
