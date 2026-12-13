@@ -1,0 +1,805 @@
+% Build from the repository root with latexmk -xelatex LeanHandbook.tex
+\documentclass[acmsmall,nonacm]{acmart}
+\settopmatter{printacmref=false,printfolios=true}
+\setcopyright{none}
+\authorsaddresses{}
+\setmonofont{DejaVuSansMono.ttf}[Scale=0.83]
+\usepackage{fancyvrb}
+\definecolor{sea}{HTML}{006965}
+\definecolor{ink}{HTML}{183654}
+\DefineVerbatimEnvironment{lean}{Verbatim}{fontsize=\small,xleftmargin=1em,formatcom=\color{ink}}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\lesson}[1]{\clearpage\section{#1}}
+\newcommand{\source}[1]{\par{\small\color{sea}\code{#1}}\par}
+\newcommand{\tryit}[1]{\par\noindent\textbf{\color{sea}Try it.} #1\par}
+\newcommand{\answer}[1]{\par\noindent\textbf{Check.} #1\par}
+\newcommand{\jump}[2]{\hyperref[#1]{#2} & \pageref{#1}\\}
+\raggedbottom
+\begin{document}
+\title[Learning Lean through Seven Proofs]{Learning Lean through Seven Proofs}
+\subtitle{A beginner's handbook for reading, writing and checking Lean 4}
+\author{Lean proofs study notes}
+\begin{abstract}
+A proof becomes easier to read when you can say what the next line needs
+to establish. We follow that question from a stack of square layers to a
+theorem about complex zeros. Seven projects supply examples of definitions,
+induction, witnesses, rewriting, inequalities and theorem application.
+The companion file \code{LeanPractice.lean} lets you experiment with
+the underlying moves without building the larger projects.
+\end{abstract}
+\maketitle
+\raggedright
+\section{Your first five minutes}
+Start in the directory containing this handbook. With Elan installed,
+run the following command. It uses the same compiler as six projects.
+\begin{lean}
+lean +leanprover/lean4:v4.36.0 LeanPractice.lean
+\end{lean}
+The first output is 10, the sum $1+2+3+4$. The next line prints the
+type of a multiplication rule. Change \code{triangle 4} to
+\code{triangle 5} in a copy and run it again. You should see 15.
+The seven exercises in that file develop small parts of the larger proofs.
+
+
+\begin{center}
+\begin{tabular}{@{}lr@{}}\toprule
+\textbf{Choose a lesson} & \textbf{Page}\\\midrule
+\jump{goals}{Read a goal and give a proof}
+\jump{types}{Choose types and read Lean symbols}
+\jump{data}{Define functions and organize data}
+\jump{logic}{Translate logical statements into tactics}
+\jump{cubes}{Sum of cubes \enspace---\enspace induction}
+\jump{squares}{Sum of squares \enspace---\enspace rewriting}
+\jump{fib}{Fibonacci numbers \enspace---\enspace cases and signs}
+\jump{sqrt}{Irrationality of $\sqrt{2}$ \enspace---\enspace strong induction}
+\jump{tri}{Triangle inequality \enspace---\enspace real arithmetic}
+\jump{ruin}{Gambler's ruin \enspace---\enspace limits and quantifiers}
+\jump{rh}{Riemann hypothesis \enspace---\enspace applying a theorem}
+\jump{modules}{Navigate projects, imports and namespaces}
+\jump{calc}{Write a calculation and organize a proof}
+\jump{debug}{Choose tactics and diagnose errors}
+\jump{lab}{Run experiments and check assumptions}\\\bottomrule
+\end{tabular}
+\end{center}
+
+\lesson{Read a goal and give a proof}\label{goals}
+Imagine that you have a rule saying $A$ implies $B$, together with
+evidence for $A$. How do you get $B$? Lean treats the rule as a function
+that accepts evidence for $A$ and returns evidence for $B$.
+\begin{lean}
+theorem finish {A B : Prop} (step : A → B) (known : A) : B :=
+  step known
+\end{lean}
+Read the header from left to right. The keyword \code{theorem} introduces
+a named proof. The braces let Lean infer the propositions $A,B$ from
+the arguments. Parentheses mark explicit arguments. The last
+\code{: B} gives the required result. Everything after \code{:=} supplies it.
+A space applies a function. Thus \code{step known} is the familiar
+mathematical operation $\mathrm{step}(\mathrm{known})$.
+
+\subsection{Watch the goal change}
+The same argument can be written as a sequence of tactics.
+\begin{lean}
+example {A B : Prop} (step : A → B) (known : A) : B := by
+  apply step
+  exact known
+\end{lean}
+An \code{example} asks Lean to check a proof without giving the result
+a reusable name. The word \code{by} opens a tactic block. In the editor's
+Lean Infoview, put the cursor at the start of that block. The important
+lines of the state are
+\begin{lean}
+A B : Prop
+step : A → B
+known : A
+⊢ B
+\end{lean}
+Above the turnstile $\vdash$ is the \emph{context}, the objects and
+evidence available to you. Below it is what you need to construct.
+
+\begin{center}\small
+\begin{tabular}{@{}lll@{}}\toprule
+Instruction & Goal before & What remains\\\midrule
+\code{apply step} & $B$ & Prove $A$, the input to the rule.\\
+\code{exact known} & $A$ & No goals remain.\\\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{When to use each style}
+Use \code{exact} if you have a complete proof. Use \code{apply} to work
+backwards from a conclusion. Use \code{refine} when you know the shape
+of the answer and want to leave specific parts as goals. A tactic
+script ultimately constructs a proof term for Lean's kernel to check.
+
+\tryit{Replace the two tactics by one line, keeping \code{:= by}.}
+\answer{\code{exact step known}. If you supply only \code{known}, Lean
+expects $B$ but receives $A$.}
+
+\lesson{Choose types and read Lean symbols}\label{types}
+A type tells Lean which objects an expression can represent. Try these
+four lines after \code{import Lean}. The type annotation inside
+parentheses chooses the arithmetic.
+\begin{lean}
+#eval (2 : Nat) - 5
+#eval (2 : Int) - 5
+#eval (3 : Nat) / 2
+#eval (3 : Rat) / 2
+\end{lean}
+The answers are $0,-3,1,3/2$. Natural subtraction stops at zero and
+natural division drops the remainder. These choices affect the meaning
+of a theorem before a single tactic runs.
+
+\begin{center}\small
+\begin{tabular}{@{}lp{.67\linewidth}@{}}\toprule
+Type & A use in this collection\\\midrule
+\code{Nat} & Counts of blocks, indices, denominators and tosses.\\
+\code{Int} & The Fibonacci gap can equal $-1$.\\
+\code{Rat} & A fair average can be exactly $3/2$.\\
+\code{ℝ}, \code{ℂ} & Mathlib's real lengths and complex arguments of zeta.\\
+\code{Prop} & A claim, for example \code{n = 0}, that can have a proof.\\
+\code{Bool} & A computed value, \code{true} or \code{false}.\\
+\code{Type} & A universe containing data types such as \code{Nat}.\\\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Equality, comparison and conversion}
+Use \code{=} for a proposition and \code{==} for a Boolean comparison
+when a suitable comparison instance exists. A definition uses \code{:=}.
+For a natural number \code{i}, the expression \code{(i : Rat)} converts
+it to a rational number. Compare \code{((2 - 5 : Nat) : Int)} with
+\code{(2 : Int) - 5}. Converting the zero after subtraction cannot recover
+the lost negative value.
+
+\subsection{Typing symbols}
+In a Lean-enabled editor, enter a backslash abbreviation and accept
+the completion. These are useful starting points.
+\begin{lean}
+\forall  ∀      \exists  ∃      \to      →
+\and     ∧      \or      ∨      \not     ¬
+\le      ≤      \ge      ≥      \ne      ≠
+\langle  ⟨      \rangle  ⟩      \leftarrow  ←
+\end{lean}
+The symbol \code{→} also builds a function type. For example,
+\code{Nat → Nat → Rat} means a function taking one natural number
+and returning a function from naturals to rationals. Supplying both
+arguments gives a rational result.
+
+\tryit{Which type would lose the distinction between the gaps $-1$ and
+$0$ in a subtraction?}
+\answer{\code{Nat}. That is why the Fibonacci project uses \code{Int}.}
+
+\lesson{Define functions and organize data}\label{data}
+\source{LeanPractice.lean}
+\subsection{Recursion mirrors the shape of the input}
+\begin{lean}
+def triangle : Nat → Nat
+  | 0 => 0
+  | n + 1 => triangle n + (n + 1)
+\end{lean}
+A \code{def} assigns a name to a value or function. Each vertical bar
+introduces a pattern. The pattern \code{n + 1} matches a successor,
+binding \code{n} to its predecessor. Calling \code{triangle 3} unfolds
+to \code{triangle 2 + 3}, then to \code{triangle 1 + 2 + 3}.
+The argument gets smaller, giving Lean a reason that recursion stops.
+
+\subsection{Names, anonymous functions and local values}
+\begin{lean}
+def doubled (x : Nat) : Nat := 2*x
+#eval [1, 2, 3].map (fun x => 2*x)
+#eval (let width := 4; width * width)
+\end{lean}
+The anonymous function after \code{fun} needs no global name.
+The list result is \code{[2, 4, 6]}. The \code{let} expression evaluates
+to 16. In a proof, use \code{let} for a local definition and \code{have}
+for a fact to reuse. For example, \code{let c := n*n} introduces a
+quantity while \code{have hc : 0 ≤ c := Nat.zero_le c} proves a bound
+when \code{n} is a natural number.
+
+\subsection{Records and pairs}
+\begin{lean}
+structure Point where
+  x : Int
+  y : Int
+
+def dx (p q : Point) : Int := q.x - p.x
+#eval dx ⟨5, 0⟩ ⟨2, 0⟩
+\end{lean}
+A \code{structure} groups named fields. The expected argument type
+tells Lean that the brackets build points. The output $-3$ is horizontal
+displacement. The full triangle proof uses a pair \code{ℝ × ℝ} instead.
+For a pair \code{P}, the projections \code{P.1} and \code{P.2} give the
+first and second coordinate.
+
+\subsection{Conditional definitions}
+The game uses \code{if 0 < i ∧ i < target then ... else 0}.
+Lean needs a way to decide that condition. Natural-number comparisons
+supply one. In a proof, \code{split} can expose both branches, giving
+the condition in one context and its negation in the other.
+
+\tryit{Change the second point to \code{⟨5, 7⟩}.}
+\answer{The result is zero. The function reads only the horizontal coordinates.}
+
+\lesson{Translate logical statements into tactics}\label{logic}
+The goal determines how to build evidence. A useful first question is
+whether a symbol occurs in the goal or in a hypothesis you already have.
+\begin{center}\small
+\begin{tabular}{@{}lp{.32\linewidth}p{.39\linewidth}@{}}\toprule
+Form & To prove it & To use evidence \code{h}\\\midrule
+\code{∀ x, P x} & \code{intro x} & \code{h t} specializes to $t$.\\
+\code{A → B} & \code{intro ha} & \code{h ha} proves $B$.\\
+\code{A ∧ B} & \code{constructor} & \code{h.1} and \code{h.2} give the parts.\\
+\code{A ∨ B} & \code{left} or \code{right} & \code{rcases h with a | b} splits cases.\\
+\code{∃ x, P x} & \code{refine ⟨t, ?_⟩} & \code{obtain ⟨x, hx⟩ := h}.\\
+\code{¬ A} & Assume $A$, prove \code{False}. & \code{h ha} is a contradiction.\\
+\code{A ↔ B} & Prove both implications. & \code{h.mp} goes forward, \code{h.mpr} back.\\\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Build a witness and take one apart}
+\begin{lean}
+def Twice (n : Nat) : Prop := ∃ k : Nat, n = 2*k
+
+theorem twice_sum (a b : Nat) (ha : Twice a) (hb : Twice b) :
+    Twice (a+b) := by
+  obtain ⟨j, hj⟩ := ha
+  obtain ⟨k, hk⟩ := hb
+  refine ⟨j+k, ?_⟩
+  rw [hj, hk, Nat.mul_add]
+\end{lean}
+The two \code{obtain} lines give $a=2j$ and $b=2k$. Our proposed witness
+is $j+k$. The hole \code{?_} becomes the remaining goal
+$a+b=2(j+k)$. Rewriting the two equalities and distributing 2 makes
+the sides identical. Lean closes the goal.
+
+\subsection{Use the theorem like a function}
+\begin{lean}
+example : Twice (4+6) :=
+  twice_sum 4 6 ⟨2, rfl⟩ ⟨3, rfl⟩
+\end{lean}
+The expression \code{⟨2, rfl⟩} supplies the witness 2 and a proof
+that $4=2\cdot2$. The tactic or term \code{rfl} works when both
+sides agree by definition or computation. The brackets in a proof
+of \code{A ∧ B} would instead supply proofs of both conjuncts.
+
+\tryit{Give a proof of \code{Twice 14} directly.}
+\answer{\code{example : Twice 14 := ⟨7, rfl⟩}.}
+
+\lesson{Sum of cubes: let the definition guide induction}\label{cubes}
+\source{sum-of-cubes/SumOfCubes/Stacks.lean}
+\source{sum-of-cubes/SumOfCubes.lean}
+Take one solid cube of each side length from 1 through 4. The total is
+$1+8+27+64=100$. Spread the unit blocks in a single layer and they
+fill a square of side $1+2+3+4=10$. We want this for every $n$.
+
+\subsection{Describe what changes}
+The helper \code{triangle n} computes $T_n=1+\cdots+n$. The definition
+of \code{blocks} has the same shape as \code{triangle} on page~\pageref{data}.
+\begin{lean}
+def blocks : Nat → Nat
+  | 0 => 0
+  | n + 1 => blocks n + (n + 1)^3
+\end{lean}
+The new cube contributes $(n+1)^3$. For a square with side $T_n$,
+increasing the side by $w=n+1$ adds two strips and one corner of
+total area $2T_nw+w^2$. The lemma \code{double_triangle} supplies
+$2T_n=n(n+1)$, so the added area is $nw^2+w^2=w^3$.
+This calculation is isolated as \code{border}.
+
+\subsection{Separate the base case and the step}
+\begin{lean}
+theorem cubes_eq_square (n : Nat) : blocks n = triangle n^2 := by
+  induction n with
+  | zero => decide
+  | succ n ih =>
+    rw [blocks, ih, border]
+\end{lean}
+The \code{zero} branch checks a concrete equality by computation.
+In the successor branch \code{n} names the previous index and
+\code{ih} is the induction hypothesis, \code{blocks n = triangle n^2}.
+The branch must prove the statement at $n+1$.
+
+\begin{center}\small
+\begin{tabular}{@{}ll@{}}\toprule
+After this rewrite & Mathematical content of the goal\\\midrule
+\code{blocks} & $\mathrm{blocks}(n)+(n+1)^3=T_{n+1}^2$\\
+\code{ih} & $T_n^2+(n+1)^3=T_{n+1}^2$\\
+\code{border} & Both sides are $T_n^2+(n+1)^3$.\\\bottomrule
+\end{tabular}
+\end{center}
+The helper proof uses \code{congrArg (fun x => x * (n + 1))} on
+an equality. This applies the same function to both sides. Here it
+multiplies both sides by the new width.
+
+\tryit{Replace the last line with three separate \code{rw} commands.
+Read the state after each one.}
+\answer{After the second rewrite only the border identity is missing.}
+
+\lesson{Sum of squares: control the direction of a rewrite}\label{squares}
+\source{sum-of-squares/SumOfSquares/Layers.lean}
+\source{sum-of-squares/SumOfSquares.lean}
+The four layers $1,4,9,16$ contain 30 blocks. The general formula is
+\[
+ S_n=\sum_{j=1}^n j^2=\frac{n(n+1)(2n+1)}6.
+\]
+Natural division discards remainders. To show that the formula is exact,
+the project first proves $6S_n=P_n$, where $P_n=n(n+1)(2n+1)$.
+
+\subsection{Make the useful equality visible}
+\begin{lean}
+theorem six_times (n : Nat) : 6 * squares n = numerator n := by
+  induction n with
+  | zero => decide
+  | succ n ih =>
+    rw [squares, Nat.mul_add, ih, next_layer]
+\end{lean}
+After rewriting \code{squares}, the left side is
+$6(S_n+(n+1)^2)$. There is no subexpression $6S_n$ yet.
+\code{Nat.mul_add} distributes the six so \code{ih} can match.
+The lemma \code{next_layer} says
+$P_{n+1}=P_n+6(n+1)^2$, completing the step.
+
+\subsection{Replace the right side by the left}
+\begin{lean}
+theorem sum_of_squares (n : Nat) :
+    squares n = n * (n + 1) * (2*n + 1) / 6 := by
+  change squares n = numerator n / 6
+  rw [← six_times, Nat.mul_div_cancel_left _ (by decide : 0 < 6)]
+\end{lean}
+\code{change} asks Lean to display a definitionally equal goal.
+Here \code{numerator n} is just a name for the product.
+The left arrow uses \code{six_times} backwards, replacing
+\code{numerator n} by \code{6 * squares n}. Cancellation requires
+evidence that $6>0$. The small inline proof \code{by decide} supplies it.
+The underscore asks Lean to infer the missing argument from the match.
+
+\subsection{Rewrite a hypothesis}
+If \code{h : numerator n = 60}, then \code{rw [← six_times] at h}
+turns it into \code{h : 6 * squares n = 60}. Without \code{at h},
+the rewrite targets the goal. To use a rule at a specific index,
+supply it explicitly, as in \code{rw [← six_times n] at h}.
+
+\tryit{What happens if you remove the left arrow in the final proof?}
+\answer{The goal contains a numerator but no product \code{6 * squares n}.
+The forward rewrite has nothing to replace.}
+
+\lesson{Fibonacci numbers: keep track of cases and signs}\label{fib}
+\source{fibonacci-identity/FibonacciIdentity/Neighbors.lean}
+\source{fibonacci-identity/FibonacciIdentity.lean}
+For three successive entries $5,8,13$, the gap is $5\cdot13-8^2=1$.
+For $8,13,21$ it becomes $8\cdot21-13^2=-1$. Lean represents
+both results using a natural index and an integer value.
+\begin{lean}
+def fib : Nat → Int
+  | 0 => 0
+  | 1 => 1
+  | n + 2 => fib (n + 1) + fib n
+
+def gap (n : Nat) : Int := fib n * fib (n + 2) - fib (n + 1)^2
+\end{lean}
+Two base cases allow the recurrence to use two smaller inputs.
+The window $(a,b,a+b)$ becomes $(b,a+b,a+2b)$. Expanding
+$b(a+2b)-(a+b)^2$ gives the negative of $a(a+b)-b^2$.
+
+\subsection{Control what unfolds}
+\begin{lean}
+theorem flip (n : Nat) : gap (n + 1) = -gap n := by
+  unfold gap
+  simp only [fib]
+  grind
+\end{lean}
+\code{unfold} exposes the definition of the named constant.
+\code{simp only [fib]} uses the Fibonacci equations for the matching
+indices. A symbolic \code{fib n} stays as it is. The final
+\code{grind} handles the remaining algebra.
+
+\subsection{Prove a useful fact inside another proof}
+The project proves that the two products cannot be equal. In the
+following excerpt the outer goal is a disequality.
+\begin{lean}
+have unit : gap n = 1 ∨ gap n = -1 := by
+  induction n with
+  | zero => decide
+  | succ n ih =>
+    rw [flip]
+    omega
+unfold gap at unit
+omega
+\end{lean}
+The indented block proves the two possible values of the gap.
+After dedenting, \code{unit} is available in the original proof.
+Here \code{omega} can treat each product as a fixed integer expression
+and use the linear relation between their difference and zero.
+
+\tryit{In the practice file, inspect \code{rcases h with pos | neg}.
+Why are there two bullets?}
+\answer{The hypothesis is a disjunction. One branch knows $x=1$, the
+other knows $x=-1$. Each must prove $x\ne0$.}
+
+\lesson{Irrationality of the square root of two: descent}\label{sqrt}
+\source{irrationality-of-sqrt-two/SqrtTwo/Parity.lean}
+\source{irrationality-of-sqrt-two/SqrtTwo.lean}
+If the positive square root of two were a fraction $a/b$, we could
+take $a,b$ natural and $b>0$. Clearing the denominator gives
+$a^2=2b^2$. The formal theorem rules out this integer equation.
+
+\subsection{Get a smaller solution from a proposed one}
+An odd square $(2k+1)^2=2(2k^2+2k)+1$ is odd. Thus an even square has
+an even root. The helper \code{square_even} produces a witness.
+\begin{lean}
+obtain ⟨c, rfl⟩ := square_even a (b*b) h
+have h' : b*b = 2*(c*c) := by grind
+obtain ⟨d, rfl⟩ := square_even b (c*c) h'
+exact ⟨c, d, by omega, by omega, by grind⟩
+\end{lean}
+In the first \code{obtain}, matching the equality with \code{rfl}
+substitutes $2c$ for $a$. Cancelling gives $b^2=2c^2$, so $b=2d$.
+The last line packages the witnesses and three facts:
+$0<d$, $d<b$, and $c^2=2d^2$.
+
+\subsection{Use any smaller index}
+\begin{lean}
+theorem no_fraction (a b : Nat) (hb : 0 < b) :
+    a*a ≠ 2*(b*b) := by
+  induction b using Nat.strongRecOn generalizing a with
+  | ind b smaller =>
+    intro solution
+    obtain ⟨c, d, hd, lt, next⟩ := halve a b hb solution
+    exact smaller d lt c hd next
+\end{lean}
+Ordinary induction gives the immediately preceding case. Strong
+induction allows any smaller denominator. The phrase \code{generalizing a}
+allows the numerator to change too. Since a disequality means that
+equality would imply falsehood, \code{intro solution} introduces the
+hypothetical equation.
+
+Read the last line as five inputs to \code{smaller}: the smaller
+denominator $d$, evidence $d<b$, the new numerator $c$, evidence
+$d>0$, and the forbidden equation. This produces the contradiction.
+
+\tryit{Why does the theorem require \code{hb}?}
+\answer{Without positivity, $a=b=0$ would solve the equation.
+There would also be no smaller natural denominator.}
+
+\lesson{Triangle inequality: prepare the arithmetic}\label{tri}
+\source{triangle-inequality/TriangleInequality/Lengths.lean}
+\source{triangle-inequality/TriangleInequality.lean}
+The trip $(3,0)$ followed by $(0,4)$ has length $3+4=7$. Its direct
+displacement $(3,4)$ has length 5. To cover all real displacements,
+the project defines
+\begin{lean}
+noncomputable def len (x y : ℝ) : ℝ := Real.sqrt (x^2 + y^2)
+\end{lean}
+\code{noncomputable} lets a definition depend on mathematical objects
+without providing executable code for them. The result is available
+for proofs. The walkthrough checks particular integer distances by
+squaring them, so it can run without evaluating a general real square root.
+
+\subsection{Find the algebraic fact the tactic needs}
+Write $u=\mathrm{len}(a,b)$ and $v=\mathrm{len}(c,d)$. The helper
+\code{square_gap} proves
+\[
+ (uv)^2-(ac+bd)^2=(ad-bc)^2.
+\]
+It rewrites \code{mul_pow} and \code{len_sq}, then uses \code{ring}
+to check a polynomial identity. A square is nonnegative and $uv\ge0$.
+These facts imply $ac+bd\le uv$, the statement of \code{dot_bound}.
+
+\subsection{Use the bound in a larger argument}
+\begin{lean}
+have sq : len (a+c) (b+d) ^ 2 ≤ (len a b + len c d)^2 := by
+  rw [len_sq, add_sq (len a b), len_sq, len_sq]
+  linarith [dot_bound a b c d]
+have nonneg : 0 ≤ len a b + len c d :=
+  add_nonneg (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)
+nlinarith
+\end{lean}
+The expansions share $u^2+v^2$. The only comparison left is twice
+the dot-product bound, so \code{linarith} can finish the squared goal.
+For the unsquared conclusion, \code{nlinarith} uses the nonnegativity
+of the right side. Dropping that sign condition would be dangerous:
+$1^2\le(-2)^2$ holds while $1\le-2$ fails.
+
+\subsection{Specialize by simplifying}
+\begin{lean}
+simpa [len, Real.sqrt_sq_eq_abs] using triangle x 0 y 0
+\end{lean}
+This supplies the planar result with vertical coordinates zero.
+\code{simpa} simplifies the supplied type and the goal until they
+match. Since $\sqrt{x^2}=|x|$, Lean obtains $|x+y|\le|x|+|y|$.
+
+\tryit{Why would replacing $|x|$ by $x$ fail?}
+\answer{Take $x=-3$. The square root of 9 is 3.}
+
+\lesson{Gambler's ruin: the order of quantifiers}\label{ruin}
+\source{init-project/InitProject/GamblersRuin.lean}
+\source{init-project/InitProject.lean}
+A fair toss adds or removes one coin. Stop at zero or a target $M$.
+Starting at $i$, the expected duration is $i(M-i)$. The formal model
+defines this mean through a limit of finite counts. With $i=1$ and
+$M=3$, the expected counts through successive cutoffs are
+$0,1,3/2,7/4,15/8,\ldots$.
+
+\subsection{Read the definition as a sequence of choices}
+\begin{lean}
+def Converges (seq : Nat → Rat) (limit : Rat) : Prop :=
+  ∀ ε : Rat, 0 < ε → ∃ N : Nat, ∀ n ≥ N,
+    limit - ε < seq n ∧ seq n < limit + ε
+\end{lean}
+Someone else chooses any positive tolerance $\varepsilon$. You must
+choose one cutoff $N$. They can then choose any $n\ge N$, and you must
+prove \emph{both} bounds at that $n$. The notation \code{∀ n ≥ N, ...}
+expands to a universal quantifier followed by an implication.
+The same cutoff must work for every later index.
+
+\subsection{Practice the logic on a constant sequence}
+\begin{lean}
+theorem constant_limit (v : Rat) : Converges (fun _ => v) v := by
+  intro ε hε
+  refine ⟨0, ?_⟩
+  intro n hn
+  constructor
+  · grind
+  · grind
+\end{lean}
+The function ignores its argument, so it is already within every positive
+tolerance at index zero. Each bullet focuses one of the two inequalities
+created by \code{constructor}. The hypothesis \code{hε} is essential.
+
+\subsection{Return to the game}
+The game proof chooses a larger witness. Write $v=i(M-i)$, $c=M^2$
+and $g_n=v-D_n$, where $D_n$ is the expected count through cutoff $n$.
+The helper \code{cutoff_bound} proves $g_n\ge0$ and $(c+n)g_n\le cv$.
+The proof chooses $N>cv/\varepsilon$ with \code{nat_above}.
+Then $n\ge N$ implies $ng_n\le cv<n\varepsilon$.
+The code uses \code{by_cases close} to separate $g_n<\varepsilon$
+from its negation. The latter contradicts this inequality.
+
+\tryit{For $M=3$, $i=1$, $\varepsilon=1/10$, give a cutoff that
+satisfies the proof's strict requirement.}
+\answer{$cv/\varepsilon=180$, so 181 works. The bound is sufficient
+even though the actual sequence approaches 2 much sooner.}
+
+\lesson{Riemann hypothesis: read the last line first}\label{rh}
+\source{riemann-hypothesis/src/Statements.lean}
+\source{riemann-hypothesis/src/New/Main.lean}
+\source{riemann-hypothesis/src/Main.lean}
+Start with the exported theorem. You can understand its logical form
+without knowing the details of the analytic number theory.
+\begin{lean}
+theorem riemannHypothesis : RiemannHypothesis :=
+  New.zeta_zeros_on_line New.grh
+\end{lean}
+The lowercase name identifies the proof. The uppercase name is the
+proposition from Mathlib. This is the same application as
+\code{step known} on page~\pageref{goals}. Here \code{New.grh} supplies
+the premise about nonvanishing to the right of the critical line,
+and \code{New.zeta_zeros_on_line} converts it to a conclusion about zeta.
+
+\subsection{Decode the statement separately}
+\begin{lean}
+def RiemannZetaZerosOnLine : Prop :=
+  ∀ s : ℂ, riemannZeta s = 0 →
+    (¬∃ n : ℕ, s = -2 * ((n : ℂ) + 1)) →
+    s ≠ 1 → s.re = 1 / 2
+\end{lean}
+Take any complex $s$. Suppose it is a zero, is outside the sequence
+$-2,-4,-6,\ldots$, and differs from 1. Conclude that its real part is
+one-half. The expected type of \code{s.re} makes the division real.
+A \code{def} of type \code{Prop} names a claim. It supplies no proof
+that the claim holds.
+
+\subsection{Read the reduction in four moves}
+The lemma in \code{src/New/Main.lean} uses a section hypothesis
+\code{h} of type \code{DirichletLNonvanishingRightOfHalf}.
+\begin{lean}
+apply TauCeti.riemannHypothesis_iff_mem_Ioo.mpr
+intro s hz hs
+apply New.zeros_on_line h 1 1 s hs.1 hs.2
+simpa only [LFunction_modOne_eq] using hz
+\end{lean}
+First use the reverse direction of an equivalence to reduce the goal
+to the open critical strip. Introduce a point, evidence of a zero and
+the strip bounds. The two ones select modulus one and its trivial
+character. The projections extract $0<\mathrm{Re}(s)$ and
+$\mathrm{Re}(s)<1$. Finally identify that $L$-function with zeta.
+
+\tryit{Where is the nonvanishing premise proved?}
+\answer{Look for \code{theorem grh} inside the namespace \code{New}
+in \code{src/New/Reduction/OneSidedBound.lean}. This chapter explains
+the final application, without independently auditing its dependencies.}
+
+\lesson{Navigate projects, imports and namespaces}\label{modules}
+The repository root holds separate projects. Start inside the folder
+containing the relevant \code{lakefile.toml}. Only the practice file
+is designed to run directly at the root with the explicit toolchain.
+\begin{lean}
+cd sum-of-squares
+lake build
+lake env lean Walkthrough.lean
+\end{lean}
+The first Lake command builds the default library. The second runs Lean
+with that project's import paths. Use the same pattern in each of the
+six smaller projects. For a fresh checkout of a Mathlib project, use
+the cache command described in the project README before building.
+The RH project uses Lean 4.37.0-rc1 and a separate dependency set.
+
+\subsection{Follow an import}
+In \code{SumOfSquares.lean}, \code{import SumOfSquares.Layers} loads
+the module built from \code{SumOfSquares/Layers.lean}. In the RH project
+the source root is \code{src/}, so \code{New.Main} instead points to
+\code{src/New/Main.lean}. Imports go at the top of the file.
+
+\begin{center}\small
+\begin{tabular}{@{}lp{.61\linewidth}@{}}\toprule
+Construct & What it controls\\\midrule
+\code{namespace Practice} & Names defined inside acquire the prefix \code{Practice.}\\
+\code{end Practice} & Ends that namespace block.\\
+\code{open Practice} & Allows short names for accessible declarations.\\
+\code{section} & Groups variables and local settings until \code{end}.\\
+\code{variable (h : P)} & Introduces a reusable assumption in scope.\\
+\code{include h} & Makes that assumption a parameter of the relevant theorems.\\
+\code{private theorem} & Keeps a helper name local to its module.\\
+\code{public import} & Re-exports an import in a file using the module system.\\\bottomrule
+\end{tabular}
+\end{center}
+In the triangle and RH projects, \code{module} opts into explicit
+visibility. The line \code{@[expose] public section} makes subsequent
+declarations public and exposes applicable definition bodies to importers.
+You can start a small exercise with just \code{import Lean}.
+
+\subsection{Read parameter brackets}
+In \code{(n : Nat)}, callers supply a natural number.
+In \code{(h : n > 0)}, callers supply evidence about it.
+For \code{{A : Prop}}, Lean typically infers $A$. A bracket such as
+\code{[NeZero N]} in the RH statements requests an instance certifying
+that $N$ is nonzero. Use \code{#check @Practice.finish} to see inferred
+parameters explicitly.
+
+
+\lesson{Write a calculation and organize a proof}\label{calc}
+\source{LeanPractice.lean}
+The sum of squares proof on page~\pageref{squares} uses a short list of
+rewrites. When you are working out a proof on paper, it can be easier to
+write each intermediate expression in Lean first. The \code{calc}
+construct lets you justify one transition at a time.
+
+\begin{lean}
+-- Give each equality its own justification.
+example (n : Nat) : 6 * squares (n+1) = n*(n+1)*(2*n+1) + 6*(n+1)^2 := by
+  calc
+    6 * squares (n+1) = 6 * (squares n + (n+1)^2) := by rw [squares]
+    _ = 6 * squares n + 6*(n+1)^2 := Nat.mul_add _ _ _
+    _ = n*(n+1)*(2*n+1) + 6*(n+1)^2 := by rw [layers]
+\end{lean}
+The first line of the calculation opens up the recursive definition.
+On later lines the leading underscore stands for the previous right
+side. The second line supplies a theorem directly. Its three underscores
+ask Lean to infer the factors. The final line rewrites with
+\code{layers}, proved earlier in the practice file.
+
+\subsection{Write a calculation from the ends inward}
+Start with the expression you have and the one you want. Insert the
+step where a familiar theorem fits. In this example, the theorem
+\code{layers} needs the product $6S_n$, so distribute the six before
+using it. Each row has its own goal. If a step fails, check just that
+row's input, output and justification. You can also chain inequalities
+when Lean knows the required transitivity rules.
+
+\subsection{Leave useful names for the next reader}
+Choose \code{have} if a fact is used inside one proof. Give a reusable
+step its own \code{theorem} or \code{lemma} declaration. For example,
+the cubes project gives the border calculation a name because the
+induction step is easier to read that way. The \code{lemma} spelling
+is available in the Mathlib projects. Use \code{theorem} with a plain
+\code{import Lean} file.
+
+\begin{lean}
+-- Explain why the next step is necessary.
+/- A longer comment can occupy several lines. -/
+/-- A docstring describes the declaration immediately below. -/
+theorem empty_stack : squares 0 = 0 := rfl
+\end{lean}
+Use \code{/-! ... -/} for a module overview. Indentation controls which
+steps belong to a local proof or a branch. If two commands belong to
+different cases, place them under separate bullets.
+
+\tryit{In the calculation, replace the second justification with a tactic.}
+\answer{Use \code{by rw [Nat.mul_add]}. The displayed equality tells
+you exactly which rule is required.}
+
+\lesson{Choose tactics and diagnose errors}\label{debug}
+Before trying another tactic, read the goal and identify the change
+you need. The project matters. For instance, the triangle project
+imports Mathlib's arithmetic tactics while the practice file uses Lean alone.
+
+\begin{center}\small
+\begin{tabular}{@{}p{.25\linewidth}p{.66\linewidth}@{}}\toprule
+Move & Use it when\\\midrule
+\code{rfl}, \code{decide} & Both sides compute to the same thing, or a concrete decidable proposition can be checked.\\
+\code{exact}, \code{apply} & You have the proof, or a rule whose conclusion matches the goal.\\
+\code{refine}, \code{constructor} & You can supply part of a proof, or split a goal such as a conjunction.\\
+\code{rw}, \code{change} & You have an equality to substitute, or want a definitionally equal presentation.\\
+\code{simp}, \code{simp only} & Reduce expressions using standard simplification rules, or restrict the rules you supply.\\
+\code{by_cases h : P} & You need a branch with $P$ and one with $\neg P$.\\
+\code{cases}, \code{rcases} & Inspect constructors or unpack nested evidence.\\
+\code{induction} & A smaller instance of the claim is needed.\\
+\code{omega} & Linear natural or integer arithmetic, including many parity and index bounds.\\
+\code{grind} & Combine known equalities and arithmetic facts. Help it by exposing the right definitions.\\
+\code{ring} & Check polynomial identities after removing square roots and other obstacles.\\
+\code{linarith} & A linear combination of known comparisons finishes the goal.\\
+\code{nlinarith} & Nonlinear arithmetic needs products or sign facts. State missing bounds first.\\\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Four messages you can act on}
+\textbf{Unknown identifier.} Check the spelling and case. Try the
+fully qualified name, then check the import and the current folder.
+
+\textbf{Type mismatch.} Compare the expected and actual types. For
+$3/2$, verify that the division happens in \code{Rat} before you
+convert its result.
+
+\textbf{Rewrite failed.} Look for the exact left side of the equality
+in the goal. Try the opposite direction or rewrite a hypothesis with
+\code{at h}. The squares example on page~\pageref{squares} illustrates both.
+
+\textbf{No goals to be solved.} The preceding tactic finished the proof.
+For instance, after rewriting a numerical formula, \code{rw} may close
+the remaining equality by computation. Remove the extra tactic.
+
+\lesson{Run experiments and check assumptions}\label{lab}
+\subsection{Ask Lean different questions}
+\begin{lean}
+#check Nat.mul_add
+#eval Practice.triangle 4
+#print Practice.triangle
+#print axioms Practice.layers
+\end{lean}
+Put these commands after \code{end Practice} in a copy of the companion.
+\code{#check} shows a type. \code{#eval} executes a computable expression.
+\code{#print} shows a declaration. \code{#print axioms} reports the
+axioms on which the selected declaration depends.
+
+\subsection{Make your own printed walkthrough}
+\begin{lean}
+#eval show IO Unit from do
+  for n in [:5] do
+    let total := Practice.squares n
+    IO.println s!"n={n} | total={total}"
+\end{lean}
+The type \code{IO Unit} describes an action performed for its effects.
+The range starts at zero and stops before five. String interpolation
+puts computed values inside the message. The totals are $0,1,5,14,30$.
+This loop checks examples. The induction proof covers every natural
+number, including those the loop never visits.
+
+\subsection{Check what a theorem depends on}
+In the RH directory, after building the required modules, run
+\begin{lean}
+lake env lean scripts/PrintAxioms.lean
+\end{lean}
+An unfinished \code{sorry} can introduce \code{sorryAx}. Investigate
+any such dependency. The companion's \code{Practice.layers} reports
+\code{propext}, \code{Classical.choice} and \code{Quot.sound}, used
+respectively for propositional extensionality, choice and quotients.
+An axiom listing describes dependencies of a declaration. It cannot
+confirm that you wrote the intended mathematical statement. Check the
+domain, quantifiers and exceptional cases separately.
+
+\subsection{One final exercise}
+Prove that changing the order of two even numbers in a sum preserves
+evenness. Use the theorem from page~\pageref{logic} by supplying the
+arguments in the desired order. Inside \code{namespace Practice}, write
+\begin{lean}
+example (a b : Nat) (ha : Twice a) (hb : Twice b) :
+    Twice (b+a) := by
+  exact twice_sum b a hb ha
+\end{lean}
+Compare this with the last line of the RH proof. Both use the same
+skill: identify the inputs of a known theorem and supply them in order.
+
+
+{\small\textbf{Rebuild this handbook.} From the root directory run
+\code{latexmk -xelatex LeanHandbook.tex}. The source uses the
+\code{acmart} class in \code{acmsmall} format.}
+\end{document}
