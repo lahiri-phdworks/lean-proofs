@@ -1,0 +1,271 @@
+\documentclass[11pt]{article}
+\usepackage[paperwidth=6.5in,paperheight=9in,margin=.73in,headheight=15pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{libertine,amsmath,booktabs,tikz,fancyhdr,microtype}
+\usepackage[hidelinks]{hyperref}
+\definecolor{ink}{HTML}{183654}
+\definecolor{sea}{HTML}{006A66}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{sea}PROBABILITY IN LEAN}
+\fancyhead[R]{\small\sffamily Gambler's ruin}
+\fancyfoot[C]{\sffamily\thepage}
+\setlength\parindent{0pt}\setlength\parskip{6pt}
+\raggedbottom
+\newcommand{\pagehead}[2]{\clearpage\pdfbookmark[1]{#2}{page#1}{\sffamily\bfseries\color{sea}#1\par}{\LARGE\bfseries\color{ink}#2\par}}
+\newcommand{\topic}[1]{\par{\large\bfseries\color{sea}#1}\par\nobreak}
+\newcommand{\note}[1]{\par\smallskip\noindent\colorbox{sea!8}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small\strut #1\strut}}\par}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\begin{document}
+\pagehead{01 / THE QUESTION}{How long will the game last?}
+Put three coins on a table. Flip a fair coin. Heads adds one coin to
+your pile. Tails takes one away. Each toss is independent, so previous
+results never change the odds. Stop when you have either zero coins
+or ten.
+
+\begin{center}
+\begin{tikzpicture}[x=.42in,y=.4in]
+\draw[ink!60,thick] (0,0)--(10,0);
+\foreach \i in {0,...,10} {
+\fill[ink] (\i,0) circle(2pt);
+\node[below=4pt] at (\i,0) {\i};}
+\foreach \i in {0,10} \node[above=5pt,sea] at (\i,0) {stop};
+\fill[sea] (3,0) circle(5pt);
+\draw[sea,thick,->] (2.9,.22) to[bend right] node[above left]{tails} (2,.12);
+\draw[sea,thick,->] (3.1,.22) to[bend left] node[above right]{heads} (4,.12);
+\end{tikzpicture}
+\end{center}
+Three tails would take you straight to zero. Alternating heads and
+tails would keep you moving between three and four. There is no fixed
+upper limit on how long a game can last.
+
+\topic{What can we predict?}
+Imagine playing many times and dividing the total number of tosses
+by the number of games. The theoretical average is called the
+\emph{expected duration}. For this game it is
+\[
+ \boxed{3(10-3)=21\text{ tosses}.}
+\]
+The two factors are the distances to the stopping points. If the
+target is $N$ and you start at $i$, our claim is
+\[
+ \text{expected duration}=i(N-i),\qquad 0\le i\le N.
+\]
+At either end the formula gives zero. That agrees with the rule
+that a finished game needs no further tosses.
+
+\note{\textbf{Try first.} Start at 1 with a target of 2. Both possible
+moves end the game. What does the formula predict? Check your answer
+on page 6.}
+
+\pagehead{02 / A SMALL GAME}{Counting two tosses by hand}
+Start at 1 and stop at 0 or 3. For now, count at most two tosses.
+This limit on counting is called a \emph{cutoff}. We still count
+the toss that reaches a stopping point.
+
+\begin{center}
+\begin{tikzpicture}[x=1in,y=.49in,every node/.style={font=\small}]
+\node (s) at (0,0) {1 coin};
+\node (a) at (1.65,1) {0 coins};
+\node (b) at (1.65,-1) {2 coins};
+\node (c) at (3.45,0) {1 coin};
+\node (d) at (3.45,-2) {3 coins};
+\foreach \u/\v/\t in {s/a/tails,s/b/heads,b/c/tails,b/d/heads}
+\draw[->,thick,ink] (\u)--node[above,sloped,sea]{\t}(\v);
+\node[below=1pt] at (a.south) {stop};
+\node[right] at (c.east) {cutoff};
+\node[right] at (d.east) {stop};
+\end{tikzpicture}
+\end{center}
+\begin{center}
+\begin{tabular}{lcc}\toprule
+Path & Probability & Tosses counted\\\midrule
+Tails & $1/2$ & 1\\
+Heads, tails & $1/4$ & 2\\
+Heads, heads & $1/4$ & 2\\\bottomrule
+\end{tabular}
+\end{center}
+The paths have different chances. Multiply each count by its
+probability before adding. The weighted average is
+\[
+ \tfrac12\cdot1+\tfrac14\cdot2+\tfrac14\cdot2=\tfrac32.
+\]
+No single game uses one and a half tosses. An average can be a fraction.
+
+\topic{A rule we can reuse}
+Write $D_n(i)$ for the expected count with at most $n$ tosses left
+at balance $i$. We have $D_0(i)=0$ and $D_n(0)=D_n(N)=0$.
+At every other allowed balance, count one toss and average what remains.
+\[
+ D_{n+1}(i)=1+\frac{D_n(i-1)+D_n(i+1)}2.
+\]
+\note{\textbf{Read the Lean call.} In \code{duration 3 2 1}, the arguments
+are target, cutoff and starting balance, in that order. The result is
+$1+(0+1)/2=3/2$.}
+
+\pagehead{03 / THE PATTERN}{Finding a formula}
+Keep the target at 3 and start at 1. Whenever you are still playing,
+one of the two possible moves ends the game. Each extra toss therefore
+has half the chance of being counted as the previous one.
+
+\begin{center}
+\begin{tabular}{ccc}\toprule
+Cutoff $n$ & Mean $D_n(1)$ & Distance from 2\\\midrule
+0 & 0 & 2\\
+1 & 1 & 1\\
+2 & $3/2$ & $1/2$\\
+3 & $7/4$ & $1/4$\\
+4 & $15/8$ & $1/8$\\
+5 & $31/16$ & $1/16$\\
+6 & $63/32$ & $1/32$\\\bottomrule
+\end{tabular}
+\end{center}
+These are the exact values printed by \code{Walkthrough.lean}.
+They suggest a limit of 2. For larger targets the gap need not
+halve at each step. We need an argument that works for every target.
+
+\topic{Why multiply the distances?}
+A formula that vanishes at both ends is $V(i)=i(N-i)=Ni-i^2$.
+Does it also satisfy the one-toss rule? Expand its neighbors.
+\[
+\begin{aligned}
+V(i-1)&=V(i)-N+2i-1,\\
+V(i+1)&=V(i)+N-2i-1.
+\end{aligned}
+\]
+Adding cancels the terms with opposite signs. Dividing by two gives
+\[
+ \frac{V(i-1)+V(i+1)}2=V(i)-1.
+\]
+So the average value after a toss is exactly one less than the value
+before it. That one accounts for the toss we just counted.
+
+\note{\textbf{Check with target 4.} The products from left to right are
+$0,3,4,3,0$. At the center, $1+(3+3)/2=4$. Lean proves the identity
+for all interior balances in \code{one_step}.}
+
+\pagehead{04 / THE PROOF}{Bounding the missing time}
+The candidate passes the one-toss test. To show the counted averages
+approach it, define the gap $G_n(i)=V(i)-D_n(i)$ and set
+$C=N^2$. Both factors of $V(i)$ lie between 0 and $N$, so $0\le V(i)\le C$.
+
+\topic{What we prove together}
+For every cutoff and every allowed balance we prove
+\[
+ D_n(i)\ge0,\quad G_n(i)\ge0,\quad (C+n)G_n(i)\le CV(i).
+\]
+The count lies between zero and the candidate. The third inequality
+makes the allowed gap smaller as $n$ increases.
+
+\textbf{Start at zero.} With no tosses available, $D_0(i)=0$.
+Then $G_0(i)=V(i)$ and the last inequality becomes equality.
+
+\textbf{Add one toss.} Suppose all three claims hold at cutoff $n$
+for every balance. At the endpoints both the count and gap are zero.
+Inside, the new count is nonnegative because it is one plus an
+average of nonnegative numbers. Subtract the two one-toss rules.
+The ones cancel, leaving
+\[
+ G_{n+1}(i)=\frac{G_n(i-1)+G_n(i+1)}2\ge0.
+\]
+Average the third inequality for the same two neighbors. Page 3
+gives their average candidate value.
+\[
+ (C+n)G_{n+1}(i)\le C\frac{V(i-1)+V(i+1)}2=C(V(i)-1).
+\]
+\textbf{The last step.} The coefficient we want is $C+n+1$.
+Add one more copy of the gap to the left. Since $D_{n+1}(i)\ge0$,
+this gap is at most $V(i)\le C$. Add $C$ on the right.
+\[
+ (C+n+1)G_{n+1}(i)\le C(V(i)-1)+C=CV(i).
+\]
+This completes induction. The zero case starts the argument and
+the step carries it from any cutoff to the next.
+
+\note{In \code{cutoff_bound}, look for \code{left}, \code{right},
+\code{averaged} and \code{spare}. These are the two neighbor bounds,
+their average and the extra gap we can afford.}
+
+\pagehead{05 / THE LIMIT}{How close is close enough?}
+For target 3 and starting balance 1, $C=9$ and $V(1)=2$.
+The proof on page 4 gives
+\[
+ 0\le 2-D_n(1)\le\frac{18}{9+n}.
+\]
+At cutoff 4 the bound is $18/13$, while the actual gap is only
+$1/8$. A bound can be generous and still be useful. For example,
+for every $n\ge172$ it guarantees a gap smaller than $1/10$,
+since $18/181<1/10$.
+
+\topic{Make any tolerance work}
+Choose a positive rational number $\varepsilon$ (called epsilon).
+It represents the largest error you will accept. Choose a whole
+number $k$ large enough that
+\[
+ k>\frac{CV(i)}{\varepsilon}.
+\]
+Rounding up and adding one always works. For every $n\ge k$,
+\[
+ \underbrace{nG_n(i)\le(C+n)G_n(i)}_{\text{the gap is nonnegative}}
+ \le CV(i)<k\varepsilon\le n\varepsilon.
+\]
+Since $n>0$, divide by $n$. The gap is less than $\varepsilon$.
+Using $G_n(i)=V(i)-D_n(i)$, we get
+\[
+ V(i)-\varepsilon<D_n(i)\le V(i)<V(i)+\varepsilon.
+\]
+This is the meaning of convergence. Once we count enough tosses,
+the average stays within the chosen tolerance, however small.
+
+\topic{What Lean established}
+The theorem \code{expected_duration} in \code{InitProject.lean}
+uses the limit of finite expected counts as the unbounded mean.
+It establishes
+\[
+ \boxed{\lim_{n\to\infty}D_n(i)=i(N-i).}
+\]
+This formulation needs no infinite probability space. It gives the
+mean duration. The probability of winning is a different question.
+
+\pagehead{06 / READER'S LAB}{Follow the proof in Lean}
+From the \code{init-project} directory, run these two commands.
+\begin{verbatim}
+lake build
+lake env lean Walkthrough.lean
+\end{verbatim}
+If you are reading offline, open \code{Walkthrough.txt} for the
+same output. The walkthrough evaluates the recurrence exactly.
+There is no random sampling.
+
+\topic{Where to look}
+\textbf{1.} In \code{InitProject/GamblersRuin.lean}, read
+\code{duration}. The pattern \code{0, _} means there are no tosses
+left, regardless of balance. The type \code{Nat} means a whole
+number from zero upward. The type \code{Rat} allows exact fractions.
+
+\textbf{2.} In that file, find \code{induction n generalizing i}.
+Keeping $i$ free lets the proof use both $i-1$ and $i+1$.
+The tactic \code{omega} checks integer bounds. The tactic
+\code{grind} combines the supplied facts to finish algebraic steps.
+
+\textbf{3.} In \code{InitProject.lean}, read \code{Converges}
+and then \code{expected_duration}. The proof considers what would
+happen if the gap were at least $\varepsilon$. It would force
+$n\varepsilon\le CV(i)$, contradicting page 5.
+
+\textbf{4.} At the end of \code{Walkthrough.lean}, an \code{example}
+checks the 21-toss conclusion. The last command lists the foundational
+axioms used by the theorem. The saved output lists \code{propext},
+\code{Classical.choice} and \code{Quot.sound}.
+
+\topic{Three quick checks}
+(a) Start at 1 with target 2. How long do you play?
+
+(b) Start at 7 with target 10. Why does the answer match page 1?
+
+(c) For target 4, start at 2. What is the mean count at cutoff 2?
+What is the mean without the cutoff?
+
+\note{\textbf{Answers.} (a) Exactly one toss. (b) $7(10-7)=21$.
+The distances have swapped. (c) Both first moves leave a live game,
+so two tosses are always counted. The full mean is $2(4-2)=4$.}
+\end{document}
