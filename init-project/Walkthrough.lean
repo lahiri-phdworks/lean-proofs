@@ -32,7 +32,7 @@ These are exact averages over both branches of each toss. -/
 
 example : ProbBMC.Converges (fun n => duration 10 n 3) 21 := by
   have game := expected_duration 10 3 (by decide)
-  have value : ((3 : Nat) : Rat) * (((10 : Nat) : Rat) - ((3 : Nat) : Rat)) = 21 := by decide
+  have value : ((3 : Nat) : Rat) * (((10 : Nat) : Rat) - ((3 : Nat) : Rat)) = 21 := by grind
   rw [value] at game
   exact game
 
