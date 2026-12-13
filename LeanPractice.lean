@@ -238,4 +238,19 @@ theorem apart (x y : Int) (h : x - y ≠ 0) : x ≠ y := by
   rw [equal] at h
   exact h (Int.sub_self y)
 
+theorem parity_clash (w y z : Nat)
+    (even : w = 2*y) (odd : w = 2*z + 1) : False := by
+  omega
+
+theorem mirror (Z : Int → Prop)
+    (reflect : ∀ x, Z x → Z (2-x))
+    (right : ∀ x, 1 < x → ¬ Z x)
+    (x : Int) (hx : Z x) : x = 1 := by
+  by_cases h : 1 < x
+  · exact False.elim (right x h hx)
+  by_cases left : x < 1
+  · have beyond : 1 < 2-x := by omega
+    exact False.elim (right (2-x) beyond (reflect x hx))
+  omega
+
 end Practice

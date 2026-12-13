@@ -1,8 +1,10 @@
 # Lean proofs
 
-**[Learning Lean through Seven Proofs](LeanHandbook.pdf)** · [ACM Small LaTeX source](LeanHandbook.tex) · [Runnable exercises](LeanPractice.lean)
+**[Learning Lean through Seven Proofs](LeanHandbook.pdf)** · [ACM Small LaTeX source](LeanHandbook.tex) · [BibTeX references](LeanHandbook.bib) · [Runnable exercises](LeanPractice.lean)
 
-Run the exercises from this directory with `lean +leanprover/lean4:v4.36.0 LeanPractice.lean`. Rebuild the handbook with `latexmk -xelatex LeanHandbook.tex`.
+The 44-page handbook includes a [visual guide](LeanHandbook.pdf#page=2), worked examples from all seven projects, and 19 references.
+
+Run the exercises from this directory with `lean +leanprover/lean4:v4.36.0 LeanPractice.lean`. Rebuild the handbook with `latexmk -xelatex -bibtex LeanHandbook.tex`.
 
 This repository contains seven independent Lean 4 projects. Each has its own
 compiler version and Lake configuration. Run commands inside the project

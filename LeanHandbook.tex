@@ -1,10 +1,12 @@
-% Build from the repository root with latexmk -xelatex LeanHandbook.tex
+% Build from the repository root with latexmk -xelatex -bibtex LeanHandbook.tex
 \documentclass[acmsmall,nonacm]{acmart}
 \settopmatter{printacmref=false,printfolios=true}
 \setcopyright{none}
 \authorsaddresses{}
 \setmonofont{DejaVuSansMono.ttf}[Scale=0.83]
 \usepackage{fancyvrb}
+\usepackage{tikz}
+\newcommand{\subpage}[2]{\clearpage\section{#1}\label{#2}}
 \definecolor{sea}{HTML}{006965}
 \definecolor{ink}{HTML}{183654}
 \DefineVerbatimEnvironment{lean}{Verbatim}{fontsize=\small,xleftmargin=1em,formatcom=\color{ink}}
@@ -38,12 +40,14 @@ lean +leanprover/lean4:v4.36.0 LeanPractice.lean
 The first output is 10, the sum $1+2+3+4$. The next line prints the
 type of a multiplication rule. Change \code{triangle 4} to
 \code{triangle 5} in a copy and run it again. You should see 15.
-The seven exercises in that file develop small parts of the larger proofs.
+The file includes exercises from all seven projects. Installation and
+version selection are described in the Lean guides~\cite{install,lake}.
 
 
 \begin{center}
 \begin{tabular}{@{}lr@{}}\toprule
 \textbf{Choose a lesson} & \textbf{Page}\\\midrule
+\jump{atlas}{Visual guide and worked examples}
 \jump{goals}{Read a goal and give a proof}
 \jump{types}{Choose types and read Lean symbols}
 \jump{data}{Define functions and organize data}
@@ -58,11 +62,56 @@ The seven exercises in that file develop small parts of the larger proofs.
 \jump{modules}{Navigate projects, imports and namespaces}
 \jump{calc}{Write a calculation and organize a proof}
 \jump{debug}{Choose tactics and diagnose errors}
-\jump{lab}{Run experiments and check assumptions}\\\bottomrule
+\jump{lab}{Run experiments and check assumptions}
+\jump{references}{References and further reading}\\\bottomrule
 \end{tabular}
 \end{center}
 
+
+\lesson{How to use the expanded edition}\label{atlas}
+The first table of contents gives the starting page for each topic.
+Use this page to jump directly to a visual argument or an exercise.
+Read the picture, predict the next step, and then open the named
+declaration in the corresponding project.
+
+\begin{center}\small
+\begin{tabular}{@{}p{.25\linewidth}p{.57\linewidth}r@{}}\toprule
+Project & What the picture explains & Page\\\midrule
+Cubes & \hyperref[borderpic]{Why two strips and a corner make a cube} & \pageref{borderpic}\\
+Squares & \hyperref[squarepic]{New layers versus a running total} & \pageref{squarepic}\\
+Fibonacci & \hyperref[fibpic]{Why the sign reverses as a window slides} & \pageref{fibpic}\\
+Square root of 2 & \hyperref[diagonal]{From a diagonal to smaller denominators} & \pageref{diagonal}\\
+Triangle & \hyperref[routes]{A corner, a straight route and a reversal} & \pageref{routes}\\
+Gambler's ruin & \hyperref[tree]{The toss tree} and \hyperref[errorgraph]{the cutoff error graph} & \pageref{tree}\\
+Zeta zeros & \hyperref[reflection]{Reflection} and \hyperref[depgraph]{the proof dependency diagram} & \pageref{reflection}\\\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Choose a route through the book}
+\textbf{New to proof.} Start with the \hyperref[editor]{editor exercise}
+on page~\pageref{editor}. Follow the examples on equality, then the
+two sum formulas. Each starts with a number you can check by hand.
+
+\textbf{Learning to write Lean.} Open \code{LeanPractice.lean}.
+Look for \code{twice_sum}, \code{same_steps} and \code{mirror}.
+For each declaration, cover the body and write down its inputs and
+what you must produce. Use the editor to compare your predicted
+goals with the actual ones.
+
+\textbf{Reading a research proof.} Begin at page~\pageref{rh}.
+Trace one dependency at a time, returning to the logic table on
+page~\pageref{logic} whenever a type contains unfamiliar symbols.
+
+\subsection{What counts as an example?}
+Paths in teal identify local source files. Some code blocks are
+fragments of those files with surrounding assumptions omitted.
+Others are complete examples in the companion. Mathematics sources
+supply context, while the two compiler versions recorded by these
+projects determine how their code is checked. Online references may
+describe other releases. The bibliography uses undated entries for
+living documents without a fixed publication date.
 \lesson{Read a goal and give a proof}\label{goals}
+The proof-as-function reading follows the introductory treatment of propositions in~\cite[Ch.~3]{tpil}.\par
 Imagine that you have a rule saying $A$ implies $B$, together with
 evidence for $A$. How do you get $B$? Lean treats the rule as a function
 that accepts evidence for $A$ and returns evidence for $B$.
@@ -115,7 +164,105 @@ script ultimately constructs a proof term for Lean's kernel to check.
 \answer{\code{exact step known}. If you supply only \code{known}, Lean
 expects $B$ but receives $A$.}
 
+
+\subpage{A first session in the editor}{editor}
+Choose a folder with a small dependency list, such as
+\code{sum-of-squares}. Open that folder in an editor with Lean support.
+For a new installation, follow the platform instructions in the Lean
+installation guide~\cite{install}. The project already has a toolchain
+file. Check the active environment from a terminal inside the folder.
+\begin{lean}
+lake env lean --version
+lake build
+lake env lean Walkthrough.lean
+\end{lean}
+The three commands answer different questions. Which compiler is active?
+Do the library modules check? What do the worked examples print?
+If the second command fails, fix that first. An import error in the
+walkthrough can be a consequence of a missing compiled library.
+
+\subsection{Use a scratch file}
+Create \code{Scratch.lean} beside \code{SumOfSquares.lean}. Type the
+following lines. You can delete this scratch file when finished.
+\begin{lean}
+import SumOfSquares
+
+#check SumOfSquares.squares
+#eval SumOfSquares.squares 3
+#check SumOfSquares.six_times 3
+
+example : SumOfSquares.squares 3 = 14 := by
+  decide
+\end{lean}
+The first query reports a function from naturals to naturals.
+The second returns 14. The third produces a proof of an equation
+involving 14, although the display may leave the definition folded.
+The last declaration checks the equality. With the cursor after
+\code{by}, the goal should contain the number 14. After \code{decide},
+there should be no remaining goals.
+
+\subsection{Learn from a deliberate failure}
+In your scratch copy only, change 14 to 15. The first three queries
+still describe the same function. The final declaration fails because
+the equality is false. Restore 14 and run
+\code{lake env lean Scratch.lean}. This separates a broken example from
+a broken installation. It also illustrates why a correct-looking tactic
+cannot establish an arbitrary statement~\cite{tpil}.
+
+\tryit{Replace the argument 3 by 4 throughout. Predict the new total
+before running the file.}
+\answer{The next layer adds $4^2=16$, giving $14+16=30$. Change the
+expected answer in the final declaration as well.}
+
+\subpage{Read arrow types as a sequence of inputs}{arrows}
+When an expression seems to contain too many arguments, read the type
+from the left. Arrows associate to the right. In contrast, function
+application groups to the left~\cite{tpil,fp}.
+\[
+ A\to B\to C\quad\text{is read as}\quad A\to(B\to C).
+\]
+If a function accepts two arguments, you may supply the first one now
+and save the remaining function for later.
+
+\subsection{Start with a calculation}
+% practice
+\begin{lean}
+def addTo (x y : Nat) : Nat := x + y
+def plusThree : Nat → Nat := addTo 3
+#eval plusThree 8
+\end{lean}
+The expression \code{addTo 3} still needs one number. Giving it 8
+produces 11. When reading \code{duration target n i} in the game,
+think of choosing a target, then a cutoff, then the starting balance.
+
+\subsection{Repeat with evidence}
+% practice
+\begin{lean}
+theorem chain {A B C : Prop} (f : A → B) (g : B → C) :
+    A → C := by
+  intro ha
+  have hb : B := f ha
+  exact g hb
+\end{lean}
+Before the first tactic the goal is a function type. After
+\code{intro ha}, the local context has \code{ha : A} and the goal
+is $C$. The middle line creates evidence for $B$. The last line passes
+it to the second implication. The term \code{fun ha => g (f ha)}
+expresses the whole proof.
+
+\subsection{A common parenthesis error}
+Writing \code{g f ha} means \code{(g f) ha}. The first application
+would hand $g$ a proof of $A\to B$ where it needs a proof of $B$.
+Parentheses decide which function receives which input. They can
+matter more than the choice of tactic.
+
+\tryit{Prove the same result backwards after \code{intro ha}.
+Use two applications and a final exact proof.}
+\answer{Write \code{apply g}, then \code{apply f}, then
+\code{exact ha} on separate indented lines. The successive goals
+are $C$, $B$ and $A$.}
 \lesson{Choose types and read Lean symbols}\label{types}
+For notation and elaboration, see the language reference~\cite{ref}.\par
 A type tells Lean which objects an expression can represent. Try these
 four lines after \code{import Lean}. The type annotation inside
 parentheses chooses the arithmetic.
@@ -168,8 +315,101 @@ arguments gives a rational result.
 $0$ in a subtraction?}
 \answer{\code{Nat}. That is why the Fibonacci project uses \code{Int}.}
 
+
+\subpage{Three meanings of equality}{equalities}
+A numerical test, a proof by computation and a proof by a theorem
+can look nearly identical on paper. Lean records different information
+in each case. The distinction matters for symbolic inputs~\cite{tpil,ref}.
+
+\subsection{A Boolean test}
+% practice
+\begin{lean}
+#eval (3 + 4 : Nat) == 7
+#check (3 + 4 : Nat) = 7
+#eval decide ((3 + 4 : Nat) = 7)
+\end{lean}
+The first line evaluates to \code{true}. The second asks for the type
+of an equality and reports \code{Prop}. The third uses a decision
+procedure to turn this particular proposition into a Boolean.
+The result of a test is useful in a program. In a theorem you need a
+term of the proposition itself.
+
+\subsection{Definitional equality}
+% practice
+\begin{lean}
+example (n : Nat) : n + 0 = n := rfl
+example (n : Nat) : 0 + n = n := Nat.zero_add n
+\end{lean}
+Natural addition computes by inspecting the second argument. In the
+first line that argument is zero, so computation reduces the left side
+to $n$. In the second line $n$ is unknown. Lean cannot select a
+constructor of $n$ simply by looking at its name. The theorem
+\code{Nat.zero_add} gives the missing evidence for every $n$.
+
+\subsection{Use the difference to debug a proof}
+Suppose \code{rfl} fails. First ask whether both sides can reduce with
+the information available. If a variable blocks reduction, look for a
+theorem about it. If a theorem is already in the context, use
+\code{rw [h]} or \code{exact h}. If neither is available, a case
+split or induction may expose the constructor you need.
+
+The same idea explains the sum-of-squares project. A fixed input
+such as 4 computes to 30, but the identity for every $n$ needs a
+general argument about how the sum changes.
+
+\tryit{Prove \code{n = 0 + n} without rewriting the goal.}
+\answer{Use \code{exact (Nat.zero_add n).symm}. The method
+\code{.symm} reverses an equality. It changes which side is the input
+to a later rewrite.}
+
+\subpage{How Lean chooses an operation}{instances}
+The expression $x+y$ does not say whether the inputs are natural
+numbers, fractions or vectors. Lean uses their types, the expected
+result and instances for the operation. An instance is a value that
+Lean can find automatically when a declaration requests a particular
+class~\cite{tpil,ref}.
+
+\subsection{Read the brackets}
+% practice
+\begin{lean}
+def twiceValue {α : Type} [Add α] (x : α) : α := x + x
+
+#eval twiceValue (7 : Nat)
+#eval twiceValue (-3 : Int)
+#check @twiceValue
+#synth Add Nat
+\end{lean}
+Here $\alpha$ names the type. The braces let Lean infer it from the
+input. Square brackets request an implementation of addition on that
+type. Parentheses introduce the value the caller supplies.
+The first two results are 14 and $-6$. The last two queries show
+the parameters and the particular instance chosen for naturals.
+
+\subsection{Which laws follow?}
+Knowing how to add is enough to define \code{twiceValue}. It does
+not supply a proof that addition is commutative. A proof of a law
+needs suitable assumptions about the operation. This is why a
+function may type-check with a short list of assumptions while a
+theorem about it needs more.
+
+\subsection{An instance can also carry evidence}
+Open \code{riemann-hypothesis/src/Statements.lean} and find
+\code{[NeZero N]}. It says that an instance giving $N\ne0$ is
+available. The hypothesis is mathematically meaningful even when the
+application does not spell it out. In the project on irrationality
+the analogous positivity requirement is written as an explicit
+argument \code{(hb : 0 < b)}. Both choices keep zero denominators or
+moduli out of their intended statements.
+
+\tryit{Remove \code{[Add α]} from a copy of the definition. Why can
+Lean no longer type-check the addition even if you plan to use only
+natural numbers later?}
+\answer{Lean checks the definition for every allowed $\alpha$ before
+it sees those calls. Without the instance, the header promises more
+than the body can implement.}
 \lesson{Define functions and organize data}\label{data}
 \source{LeanPractice.lean}
+For more examples of recursion and structures see~\cite{fp}.\par
 \subsection{Recursion mirrors the shape of the input}
 \begin{lean}
 def triangle : Nat → Nat
@@ -219,7 +459,105 @@ the condition in one context and its negation in the other.
 \tryit{Change the second point to \code{⟨5, 7⟩}.}
 \answer{The result is zero. The function reads only the horizontal coordinates.}
 
+
+\subpage{Build a small language of coin tosses}{coin}
+The probability project averages the two possible next states. Before
+studying that average, model a single observed sequence. An inductive
+type describes the ways its values can be built~\cite{fp,tpil}.
+% practice
+\begin{lean}
+inductive Toss where
+  | heads
+  | tails
+  deriving Repr, DecidableEq
+
+def move (i : Nat) : Toss → Nat
+  | .heads => i + 1
+  | .tails => i - 1
+
+#eval move 3 .tails
+\end{lean}
+The two constructors give all possible tosses. In a position that
+expects a \code{Toss}, the short form \code{.heads} names
+\code{Toss.heads}. Deriving \code{Repr} gives a printable
+representation. Deriving \code{DecidableEq} supplies a way to decide
+equalities of tosses.
+
+\subsection{Make the domain assumption visible}
+As written, \code{move 0 .tails} returns zero because subtraction
+on naturals stops there. Also, \code{move 0 .heads} would restart
+a game that has already ended. The actual game must check its
+stopping condition before processing a move.
+% practice
+\begin{lean}
+def playOne (target i : Nat) (t : Toss) : Nat :=
+  if 0 < i ∧ i < target then move i t else i
+
+example (m : Nat) (t : Toss) : playOne m 0 t = 0 := by
+  simp [playOne]
+\end{lean}
+The test fails at zero, so the proof never needs to inspect $t$.
+A careful definition has removed a case split from the proof.
+
+\subsection{Compare the two outputs}
+The new function returns a balance. The project's \code{duration}
+returns an average number of counted tosses. At the upper boundary
+the balance stays at the target, but the remaining duration is zero.
+Confusing the units would produce the wrong base case.
+
+\tryit{What should \code{playOne 5 5 .tails} return?}
+\answer{Five. No further toss is allowed at the target, even if
+the next item in a recorded sequence is tails.}
+
+\subpage{Recursion on a list and proof by cases}{lists}
+Here is an executable replay of a recorded game. The list itself
+controls termination. Each recursive call discards one element, even
+when the balance grows~\cite{fp}.
+% practice
+\begin{lean}
+def replay (target i : Nat) : List Toss → Nat
+  | [] => i
+  | t :: ts => replay target (playOne target i t) ts
+
+#eval replay 3 1 [.heads, .heads, .tails]
+\end{lean}
+The empty list leaves the balance alone. The pattern \code{t :: ts}
+separates the first toss from the rest. The call above visits
+$1,2,3,3$. The last tails has no effect because the upper boundary
+has already been reached.
+
+\subsection{Prove something for every list}
+% practice
+\begin{lean}
+theorem replay_zero (m : Nat) (ts : List Toss) :
+    replay m 0 ts = 0 := by
+  induction ts with
+  | nil => rfl
+  | cons t ts ih =>
+    simp [replay, playOne, ih]
+\end{lean}
+The empty-list branch uses the defining equation. In the other branch,
+the current balance is zero, so \code{playOne} returns zero again.
+The remaining expression is \code{replay m 0 ts}. This is precisely
+the input covered by the induction hypothesis.
+
+\subsection{When is a case split enough?}
+% practice
+\begin{lean}
+example (t : Toss) : move 2 t = 3 ∨ move 2 t = 1 := by
+  cases t with
+  | heads => left; rfl
+  | tails => right; rfl
+\end{lean}
+A single toss has no smaller toss inside it. Ordinary cases suffice.
+For a list, the tail is another list, so induction gives an extra fact
+that cases alone would not provide.
+
+\tryit{Evaluate \code{replay 3 1 [.tails, .heads]}.}
+\answer{The result is zero. Compare it with the previous theorem:
+after the first toss, the theorem covers every possible remaining list.}
 \lesson{Translate logical statements into tactics}\label{logic}
+The introduction and elimination rules are developed in~\cite[Chs.~3--5]{tpil}.\par
 The goal determines how to build evidence. A useful first question is
 whether a symbol occurs in the goal or in a hypothesis you already have.
 \begin{center}\small
@@ -264,9 +602,98 @@ of \code{A ∧ B} would instead supply proofs of both conjuncts.
 \tryit{Give a proof of \code{Twice 14} directly.}
 \answer{\code{example : Twice 14 := ⟨7, rfl⟩}.}
 
+
+\subpage{Turn a two-way statement into two functions}{iff}
+An equivalence $A\leftrightarrow B$ is useful when two descriptions
+of the same condition admit different proofs. One direction converts
+an assumption. The other helps replace a difficult goal with an easier
+one~\cite{tpil,basics}.
+
+\subsection{A complete example with a witness}
+Recall \code{Twice n}, meaning there is a natural $k$ with $n=2k$.
+An alternative test doubles the result of dividing by two.
+% practice
+\begin{lean}
+theorem twice_iff (n : Nat) : Twice n ↔ n = 2*(n/2) := by
+  constructor
+  · intro h
+    obtain ⟨k, hk⟩ := h
+    omega
+  · intro h
+    exact ⟨n/2, h⟩
+\end{lean}
+The first bullet must prove that division recovers an exact half.
+After unpacking the witness, the linear arithmetic solver knows that
+$n$ is a multiple of two. In the reverse direction the desired witness
+is written explicitly in the premise. No search is needed.
+
+\subsection{Read the direction from the goal}
+% practice
+\begin{lean}
+example (n : Nat) (h : Twice n) : n = 2*(n/2) :=
+  (twice_iff n).mp h
+
+example : Twice 18 := by
+  apply (twice_iff 18).mpr
+  decide
+\end{lean}
+The suffix \code{.mp} uses the forward implication. The suffix
+\code{.mpr} uses the reverse one. With \code{apply}, read the result
+type first. The current goal is the left side of the equivalence, so
+the implication with the left side as its \emph{conclusion} fits.
+This is the same choice made in the last reduction of the RH project.
+
+\tryit{What would the right side of the equivalence say at 19?}
+\answer{It would require $19=2\cdot9=18$. The statement is false.
+The proof of the equivalence itself works for both odd and even inputs.}
+
+\subpage{Keep the order of choices straight}{scope}
+Consider two sentences about natural numbers. Every number has a larger
+number. There is a number larger than every number. They use the same
+words but only the first claim is true. Quantifier order determines
+which values a witness can depend on~\cite{tpil}.
+
+\subsection{Choose after seeing the input}
+% practice
+\begin{lean}
+example : ∀ n : Nat, ∃ m : Nat, n < m := by
+  intro n
+  exact ⟨n+1, Nat.lt_succ_self n⟩
+\end{lean}
+After \code{intro n}, the name $n$ is in scope. We may use it in the
+witness $n+1$. The second component of the pair justifies that choice.
+
+\subsection{Disprove a witness that has to work for everyone}
+% practice
+\begin{lean}
+example : ¬ ∃ m : Nat, ∀ n : Nat, n < m := by
+  intro h
+  obtain ⟨m, biggest⟩ := h
+  have bad : m < m := biggest m
+  exact Nat.lt_irrefl m bad
+\end{lean}
+The alleged witness $m$ comes with a claim about every $n$.
+Use it at $n=m$ to force a contradiction. The type of
+\code{Nat.lt_irrefl m} is $\neg(m<m)$, so applying it to
+\code{bad} produces \code{False}. This is a direct proof of a negation.
+
+\subsection{Find the dependency in a real theorem}
+The game needs a cutoff that may depend on the desired tolerance.
+It may also depend on the fixed target and starting balance. It must
+work for all subsequent indices. Writing the quantifiers in the wrong
+order could let the cutoff depend on the very index it is meant to
+control. For example, choosing $N=n+1$ would make a requirement
+conditional on $n\ge N$ vacuously true for that $n$.
+
+\tryit{Write the first two moves of a proof of
+$\forall x:\mathbb N,\ \exists y:\mathbb N,\ x+y=x$.}
+\answer{Introduce $x$ and use the witness zero. The proof term
+\code{⟨0, rfl⟩} works because natural addition computes on its
+second argument.}
 \lesson{Sum of cubes: let the definition guide induction}\label{cubes}
 \source{sum-of-cubes/SumOfCubes/Stacks.lean}
 \source{sum-of-cubes/SumOfCubes.lean}
+The identity is also known as Nicomachus’s theorem~\cite{cubes}.\par
 Take one solid cube of each side length from 1 through 4. The total is
 $1+8+27+64=100$. Spread the unit blocks in a single layer and they
 fill a square of side $1+2+3+4=10$. We want this for every $n$.
@@ -314,9 +741,102 @@ multiplies both sides by the new width.
 Read the state after each one.}
 \answer{After the second rewrite only the border identity is missing.}
 
+
+\subpage{Draw the lemma before choosing a tactic}{borderpic}
+The sum of consecutive cubes is often called Nicomachus's theorem
+\cite{cubes}. A picture explains why a triangle number appears in a
+question about solid cubes. Slice every cube into unit blocks, then
+arrange all those blocks in one flat layer.
+
+\begin{center}
+\begin{tikzpicture}[scale=.36]
+\fill[ink!12] (0,0) rectangle (6,6);
+\fill[sea!20] (6,0) rectangle (10,6);
+\fill[sea!20] (0,6) rectangle (6,10);
+\fill[orange!25] (6,6) rectangle (10,10);
+\draw[white] (0,0) grid (10,10);
+\draw[ink] (0,0) rectangle (10,10) (6,0)--(6,10) (0,6)--(10,6);
+\foreach \x/\y/\t in {3/3/36,8/3/24,3/8/24,8/8/16}
+\node[fill=white,inner sep=2pt] at (\x,\y) {\t};
+\node[right] at (11,8){$4^2=16$ in the corner};
+\node[right] at (11,5){$2\cdot6\cdot4=48$ in the strips};
+\node[right] at (11,2){$6^2=36$ already present};
+\end{tikzpicture}
+\end{center}
+After the first three cubes, the square has side $1+2+3=6$.
+Adding four units to each side creates two strips of size $6$ by $4$
+and a corner of size $4$ by $4$. The new area is $48+16=64$.
+It equals the volume of the fourth cube.
+
+\subsection{Turn labels into a reusable identity}
+Replace 6 by the previous side $T_n$ and 4 by the new width $w=n+1$.
+The border has size $2T_nw+w^2$. Factoring out $w$ leaves
+$2T_n+w$. For the result to be $w^3$, it would suffice to know
+$2T_n+w=w^2$. That is exactly $2T_n=n(n+1)$.
+This is a way to \emph{discover} the helper theorem rather than
+guessing which lemma to search for.
+
+\subsection{Where the multiplication happens}
+In the project, \code{have strips := congrArg ...} stores a new
+equality. Its left side is $2T_n(n+1)$ and its right side is
+$n(n+1)(n+1)$. With this relation available, polynomial arithmetic
+can match the new area to a cube.
+
+\tryit{Repeat the picture for the fifth cube.}
+\answer{The old side is 10. Two $10$ by 5 strips and a $5$ by 5
+corner give $100+25=125$. The enlarged square has side 15.}
+
+\subpage{Build the staircase lemma in two styles}{staircase}
+A teacher may ask you to prove $2T_n=n(n+1)$ first. The code in the
+companion does this with induction. Here we make the algebraic step
+a separate theorem so that the induction itself contains no arithmetic
+search.
+
+\subsection{Prove the numerical step with an explicit assumption}
+% practice
+\begin{lean}
+theorem grow_stair (t n : Nat) (old : 2*t = n*(n+1)) :
+    2*(t+(n+1)) = (n+1)*(n+2) := by
+  rw [Nat.mul_add, old]
+  grind
+\end{lean}
+There is no sequence in this lemma. It concerns two numbers $t,n$
+satisfying one relation. Expanding the left side gives
+$2t+2(n+1)$. Substituting the assumption gives
+$n(n+1)+2(n+1)=(n+1)(n+2)$. The tactic \code{grind} only sees
+the final algebraic equality.
+
+\subsection{Plug the step into induction}
+% practice
+\begin{lean}
+theorem staircase_again (n : Nat) :
+    2 * triangle n = n * (n+1) := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [triangle]
+    exact grow_stair (triangle n) n ih
+\end{lean}
+The local value \code{triangle n} plays the role of $t$.
+The type of \code{ih} is exactly the premise called \code{old}.
+Since $n+1+1$ computes to the same natural expression as $n+2$,
+the output of the helper fits the goal.
+
+\subsection{Choose a useful boundary between lemmas}
+Compare the new proof with \code{double_triangle}. The shorter version
+keeps the arithmetic beside the induction. The factored version gives
+you a separately testable statement about the growth step. If the
+algebra changes, the second style tells you precisely which theorem
+stopped matching. Short helpers are most useful when their names tell
+a reader what has already been established.
+
+\tryit{What do the three arguments become when $n=3$?}
+\answer{They are 6, 3 and evidence for $2\cdot6=3\cdot4$.
+The conclusion is $2(6+4)=4\cdot5$.}
 \lesson{Sum of squares: control the direction of a rewrite}\label{squares}
 \source{sum-of-squares/SumOfSquares/Layers.lean}
 \source{sum-of-squares/SumOfSquares.lean}
+The totals are square pyramidal numbers~\cite{squares}.\par
 The four layers $1,4,9,16$ contain 30 blocks. The general formula is
 \[
  S_n=\sum_{j=1}^n j^2=\frac{n(n+1)(2n+1)}6.
@@ -362,9 +882,152 @@ supply it explicitly, as in \code{rw [← six_times n] at h}.
 \answer{The goal contains a numerator but no product \code{6 * squares n}.
 The forward rewrite has nothing to replace.}
 
+
+\subpage{Why a sum of squares counts a tower}{squarepic}
+Suppose you have 30 identical blocks. Can you build a tower with a
+square base of side 4 and one fewer block along each edge of the next
+layer? A top view hides the lower levels, so separate the layers first.
+
+\begin{center}
+\begin{tikzpicture}[x=.47cm,y=.47cm]
+\foreach \n/\x/\t in {1/0/1,2/3/4,3/7/9,4/12/16}{
+\begin{scope}[shift={(\x,0)}]
+\fill[sea!17] (0,0) rectangle (\n,\n);
+\foreach \j in {0,...,\n}{
+  \draw[sea] (\j,0)--(\j,\n) (0,\j)--(\n,\j);
+}
+\node[below=3pt] at (\n/2,0) {$\n^2=\t$};
+\end{scope}}
+\draw[->,ink,thick] (0,-2)--(16,-2);
+\foreach \x/\t in {.5/1,4/5,8.5/14,14/30}{
+\fill[ink] (\x,-2) circle(2pt);
+\node[below] at (\x,-2.15) {$\t$};}
+\node[below,ink,font=\small] at (8,-3.2) {Running total after each layer};
+\end{tikzpicture}
+\end{center}
+The four grids show the amounts added. The numbers below the arrow
+show how much is present afterwards. This distinction matters in a
+recursive definition. At input 4 the answer is 30, while the most
+recent addition is 16.
+
+\subsection{Read the diagram as Lean}
+\begin{lean}
+def squares : Nat → Nat
+  | 0 => 0
+  | n + 1 => squares n + (n + 1)^2
+\end{lean}
+Cover the final grid with your hand. The remaining total is
+\code{squares 3}. Reveal the last grid. Its side is $3+1$, so there
+are $(3+1)^2$ new blocks. The function returns $14+16$.
+This gives an immediate way to test an incorrect definition that
+accidentally adds $n^2$ at the successor step. Its first nonempty
+layer would have zero area.
+
+\subsection{Where the problem becomes interesting}
+Four layers can be counted by hand. A hundred layers still have a
+short description, even though drawing the grids becomes impractical.
+The closed formula computes the answer with a fixed number of
+arithmetic operations. The recursive definition gives a simple
+specification against which to check that shortcut.
+
+\tryit{Which number in the picture is $S_4-S_3$?}
+\answer{The 16 cells in the last grid. The arrow records 30 because
+it includes the earlier grids too.}
+
+\subpage{Discover a formula by tracking changes}{changes}
+Suppose you remember the sum of cubes but cannot recall the sum
+of squares. Compute the first few values and compare neighbors.
+These totals are the square pyramidal numbers~\cite{squares}.
+
+\begin{center}
+\begin{tabular}{@{}lrrrrrr@{}}\toprule
+Layer count $n$ &0&1&2&3&4&5\\\midrule
+Total $S_n$ &0&1&5&14&30&55\\
+First difference &&1&4&9&16&25\\
+Second difference &&&3&5&7&9\\
+Third difference &&&&2&2&2\\\bottomrule
+\end{tabular}
+\end{center}
+Each entry in a lower row subtracts the preceding entry of the row
+above from its neighbor. A constant third difference suggests trying
+a cubic expression. A finite table alone cannot prove that the
+pattern continues.
+
+\subsection{Solve for the coefficients}
+Since $S_0=0$, try $P(n)=an^3+bn^2+cn$ over the rationals.
+The defining rule for a new layer requests
+\[
+ P(n+1)-P(n)=3an^2+(3a+2b)n+(a+b+c)=(n+1)^2.
+\]
+Match the terms with $n^2+2n+1$. First $3a=1$, giving $a=1/3$.
+Next $3a+2b=2$ gives $b=1/2$. Finally $a+b+c=1$ gives $c=1/6$.
+Combining the fractions yields
+\[
+ P(n)=\frac{2n^3+3n^2+n}{6}=\frac{n(n+1)(2n+1)}6.
+\]
+
+\subsection{Separate discovery from verification}
+This calculation found a candidate. A much smaller proof verifies
+it by checking the starting value and the increment. The actual Lean
+project needs no search for coefficients. It defines the numerator
+and proves \code{next_layer} by unfolding and normalizing.
+The following page explains why checking those two properties suffices.
+
+\tryit{If we accidentally add 7 to the candidate formula, which
+check fails?}
+\answer{The change between neighboring values stays the same.
+The starting value becomes 7, which contradicts $S_0=0$.}
+
+\subpage{Prove a principle you can reuse}{uniqueness}
+Two sequences that begin at the same number and receive the same
+increment at each stage stay equal. We can express this informal
+principle before deciding whether an increment is a square, a cube
+or something else.
+
+% practice
+\begin{lean}
+theorem same_steps (f g step : Nat → Nat)
+    (base : f 0 = g 0)
+    (hf : ∀ n, f (n+1) = f n + step n)
+    (hg : ∀ n, g (n+1) = g n + step n) :
+    ∀ n, f n = g n := by
+  intro n
+  induction n with
+  | zero => exact base
+  | succ n ih => rw [hf n, hg n, ih]
+\end{lean}
+The parameters \code{f}, \code{g} and \code{step} are functions.
+The assumptions \code{hf} and \code{hg} give a rule for each index.
+A theorem that accepts functions lets the proof describe a whole
+family of examples.
+
+\subsection{Supply functions with anonymous expressions}
+% practice
+\begin{lean}
+example (n : Nat) : 6*squares n = n*(n+1)*(2*n+1) := by
+  refine same_steps (fun j => 6*squares j)
+    (fun j => j*(j+1)*(2*j+1)) (fun j => 6*(j+1)^2)
+    (by rfl) ?_ ?_ n
+  · intro j
+    rw [squares, Nat.mul_add]
+  · intro j
+    grind
+\end{lean}
+The first function tracks six copies of our tower. The second is the
+candidate numerator. The last describes their common increase.
+The two holes leave proofs of the update equations. The argument
+\code{n} at the end specializes the universal conclusion to this goal.
+
+\subsection{Compare with the original}
+The project's \code{six_times} needs fewer lines. The separate
+principle is useful when a second problem has the same proof shape.
+For cubes, take $f(n)$ to be the block count, $g(n)=T_n^2$ and the
+increment $(n+1)^3$. The theorem \code{border} supplies the update for
+$g$. This is how formalizing a second example can reveal common structure.
 \lesson{Fibonacci numbers: keep track of cases and signs}\label{fib}
 \source{fibonacci-identity/FibonacciIdentity/Neighbors.lean}
 \source{fibonacci-identity/FibonacciIdentity.lean}
+This sign pattern is Cassini’s identity~\cite{cassini}.\par
 For three successive entries $5,8,13$, the gap is $5\cdot13-8^2=1$.
 For $8,13,21$ it becomes $8\cdot21-13^2=-1$. Lean represents
 both results using a natural index and an integer value.
@@ -415,9 +1078,149 @@ Why are there two bullets?}
 \answer{The hypothesis is a disjunction. One branch knows $x=1$, the
 other knows $x=-1$. Each must prove $x\ne0$.}
 
+
+\subpage{Watch the sign change in a sliding window}{fibpic}
+Take the shared numbers 8 and 13 in the two windows below. They
+switch roles. The middle entry becomes the left neighbor and the
+right neighbor becomes the new middle.
+
+\begin{center}
+\begin{tikzpicture}[x=1.7cm,y=.85cm]
+\draw[sea,thick,rounded corners] (-.38,.55) rectangle (2.38,1.45);
+\draw[ink,thick,rounded corners] (.62,-1.45) rectangle (3.38,-.55);
+\foreach \x/\v in {0/5,1/8,2/13,3/21}{
+\node at (\x,1) {\large $\v$};
+\node at (\x,-1) {\large $\v$};}
+\foreach \x in {1,2}\draw[->,gray] (\x,.46)--(\x,-.46);
+\node[sea,above] at (1,1.5) {$5\cdot13-8^2=+1$};
+\node[ink,below] at (2,-1.5) {$8\cdot21-13^2=-1$};
+\end{tikzpicture}
+\end{center}
+
+\subsection{Why does the sign reverse?}
+Keep the two shared numbers fixed and call them $b,c$. The missing
+neighbor on the left must be $c-b$, while the next neighbor on the
+right is $b+c$. The two windows use exactly the same three terms
+after expanding.
+\[
+\begin{aligned}
+G_{\rm old}&=(c-b)c-b^2= \phantom{-}c^2-bc-b^2,\\
+G_{\rm new}&=b(b+c)-c^2= -c^2+bc+b^2.
+\end{aligned}
+\]
+Every term changes sign, so the two gaps add to zero. This observation
+is independent of how large the Fibonacci numbers become. A small
+algebraic rule has replaced a potentially huge computation.
+
+\subsection{Compare with the project}
+The project uses the first two entries as its variables. The picture
+uses the two shared entries. Both lists satisfy the same addition rule.
+The visual argument uses subtraction $c-b$ to recover the previous
+entry, which is safe for the signed integers used here.
+
+\tryit{Apply the same reasoning to the windows $(2,4,6)$ and
+$(4,6,10)$. Is the first gap still 1 in magnitude?}
+\answer{The gaps are $12-16=-4$ and $40-36=4$. The addition rule
+forces a sign change. The special starting values of Fibonacci numbers
+explain why their gap has magnitude one.}
+
+\subpage{Choose the right index for Cassini's identity}{indexing}
+A book may write the identity with $F_k$ in the middle of the triple
+\cite{cassini}. The project uses $n$ for the left entry. Check the
+conversion before you copy a sign.
+\[
+ F_{k-1}F_{k+1}-F_k^2=(-1)^k,\qquad k\ge1.
+\]
+Set $k=n+1$. The left entry becomes $F_n$, and the exponent becomes
+$n+1$. This shift lets Lean start at $n=0$ with no subtraction of
+natural indices.
+
+\begin{center}
+\begin{tabular}{@{}rrrrrr@{}}\toprule
+Left $n$ & Middle $k$ & $F_n$ & $F_{n+1}$ & $F_{n+2}$ & Gap\\\midrule
+0&1&0&1&1&$-1$\\
+1&2&1&1&2&$+1$\\
+2&3&1&2&3&$-1$\\
+3&4&2&3&5&$+1$\\
+4&5&3&5&8&$-1$\\\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Trace the induction step}
+\begin{lean}
+theorem cassini (n : Nat) : gap n = (-1 : Int)^(n + 1) := by
+  induction n with
+  | zero => decide
+  | succ n ih =>
+    rw [flip, ih, Int.pow_succ (-1) (n + 1)]
+    grind
+\end{lean}
+At the start of the successor case the left side is the new gap.
+The rule \code{flip} changes it to the negative of the old one.
+The induction hypothesis supplies its value. Expanding the power on
+the right leaves multiplication by $-1$. The two sides now agree.
+
+\subsection{Diagnose a plausible wrong statement}
+If you use exponent $n$ instead, the base case requests $-1=1$.
+If you reverse the order of subtraction, every gap changes sign.
+A quick numerical check at an endpoint finds both errors before you
+spend time searching for a tactic.
+
+\tryit{The middle term is $F_6=8$. What are the index argument
+and the sign in the project's convention?}
+\answer{Use $n=5$. The exponent is 6 and $5\cdot13-8^2=1$.}
+
+\subpage{Prove a consequence without computing the sequence}{nonzero}
+Sometimes the strongest available formula is more information than
+the next step needs. To show the neighbor product and the middle
+square are different, it suffices to know the gap is nonzero.
+The following proof depends only on the behavior of a sign reversal.
+
+% practice
+\begin{lean}
+theorem sign_survives (g : Nat → Int)
+    (start : g 0 = -1) (flipSign : ∀ n, g (n+1) = -g n) :
+    ∀ n, g n ≠ 0 := by
+  intro n
+  induction n with
+  | zero => omega
+  | succ n ih =>
+    rw [flipSign n]
+    omega
+\end{lean}
+At the base case $g(0)=-1$ rules out zero. At the next step, the
+hypothesis says $g(n)\ne0$. A negative can be zero only if the
+original number was zero. Linear integer reasoning handles the sign
+change even though the function $g$ itself is unknown.
+
+\subsection{A second route through the same conclusion}
+The repository proves the more specific local statement that the gap
+is either $1$ or $-1$. The result below turns a nonzero difference into
+a disequality without inspecting either factor.
+% practice
+\begin{lean}
+theorem apart (x y : Int) (h : x - y ≠ 0) : x ≠ y := by
+  intro equal
+  rw [equal] at h
+  exact h (Int.sub_self y)
+\end{lean}
+We introduce a hypothetical equality, substitute it into the premise
+and supply a proof of $y-y=0$ to the resulting negation. The conclusion
+of the last line is \code{False}.
+
+\subsection{Why the abstraction matters}
+The recurrence for Fibonacci numbers mentions two previous entries.
+The gap has a much simpler recurrence involving only its previous
+value. Choosing the gap as the object of induction changes the
+difficulty of the proof.
+
+\tryit{Would the proof still work if the first gap were 7?}
+\answer{Yes, replace the starting hypothesis by $g(0)=7$ or simply
+$g(0)\ne0$. The sign rule still preserves nonzero values.}
 \lesson{Irrationality of the square root of two: descent}\label{sqrt}
 \source{irrationality-of-sqrt-two/SqrtTwo/Parity.lean}
 \source{irrationality-of-sqrt-two/SqrtTwo.lean}
+A related Mathlib treatment appears in~\cite[Sec.~5.1]{roots}.\par
 If the positive square root of two were a fraction $a/b$, we could
 take $a,b$ natural and $b>0$. Clearing the denominator gives
 $a^2=2b^2$. The formal theorem rules out this integer equation.
@@ -460,9 +1263,98 @@ $d>0$, and the forbidden equation. This produces the contradiction.
 \answer{Without positivity, $a=b=0$ would solve the equation.
 There would also be no smaller natural denominator.}
 
+
+\subpage{From the diagonal to a shrinking denominator}{diagonal}
+A unit square has an easy-to-draw diagonal. Could an ordinary fraction
+describe its length exactly? The Pythagorean theorem changes this
+geometric question into one about whole numbers. For another Lean
+approach to irrational roots, see \cite[Sec.~5.1]{roots}.
+
+\begin{center}
+\begin{tikzpicture}[scale=.82]
+\fill[sea!12] (0,0)--(3,0)--(3,3)--cycle;
+\draw[ink,thick] (0,0) rectangle (3,3);
+\draw[sea,very thick] (0,0)--node[above,sloped]{$s$}(3,3);
+\draw[ink] (2.7,0)--(2.7,.3)--(3,.3);
+\node[below] at (1.5,0){1};
+\node[right] at (3,1.5){1};
+\draw[->,thick,ink] (3.7,1.5)--(4.6,1.5);
+\node[align=center] at (6.9,1.5) {$s^2=1^2+1^2=2$\\[5pt]
+If $s=a/b$, then\\[5pt]$a^2=2b^2$.};
+\end{tikzpicture}
+\end{center}
+We can take $a,b$ natural with $b>0$ since the length is positive.
+A pair like $99,70$ almost works. Its squares give
+$99^2-2\cdot70^2=1$. The small error still prevents exact equality.
+
+\subsection{Why a single descent step is enough}
+If a solution existed, the proof of \code{halve} would force both
+numbers to be even. Therefore the denominator on the left below
+would force the next one too. Each arrow means division by two.
+
+\begin{center}
+\begin{tikzpicture}[x=2.05cm]
+\foreach \x/\d in {0/40,1/20,2/10,3/5}
+\node[draw=ink,rounded corners,minimum width=1cm,fill=sea!8] at (\x,0) {$\d$};
+\foreach \x in {0,1,2}\draw[->,thick,sea] (\x+.26,0)--(\x+.74,0);
+\node[below,sea] at (3,-.29){odd};
+\end{tikzpicture}
+\end{center}
+The diagram illustrates a hypothetical denominator. It does not
+assume a fraction with denominator 40 actually exists. At 5 the
+evenness requirement is impossible. For a general positive denominator
+we avoid counting how many arrows are needed. Strong induction
+rules out every smaller candidate at once.
+
+\tryit{Why would checking the first million denominators be weaker?}
+\answer{It would leave all larger denominators open. The descent
+argument works from any proposed positive denominator.}
+
+\subpage{Inspect the parity proof one hypothesis at a time}{parity}
+\source{irrationality-of-sqrt-two/SqrtTwo/Parity.lean}
+The key logical statement is $x^2=2y\Rightarrow\exists k,\ x=2k$.
+The intended witness is half of $x$, rounded down. At first it may
+seem circular to divide an unknown even number by two. The important
+point is that natural division is defined for odd inputs too.
+
+\begin{lean}
+refine ⟨x / 2, ?_⟩
+by_cases even : x = 2 * (x / 2)
+· exact even
+have odd : x = 2*(x / 2) + 1 := by omega
+\end{lean}
+The goal after the first line is $x=2\lfloor x/2\rfloor$.
+The next line creates two cases. The first has a proof of this
+equality and ends immediately. In the second case the name
+\code{even} refers to its negation. Division by two leaves a remainder
+of either zero or one, so only one remains possible.
+
+\subsection{Turn a nonlinear expression into a linear contradiction}
+Let $k=\lfloor x/2\rfloor$. The proof makes this calculation explicit:
+\[
+ x^2=(2k+1)^2=4k^2+4k+1=2(2k^2+2k)+1.
+\]
+The expression in parentheses can be treated as one natural number $z$.
+Now the two statements about $x^2$ say $2y=2z+1$. That final
+contradiction is linear. Here is a version with the nonlinear part
+removed, so you can see the duty of the last tactic.
+% practice
+\begin{lean}
+theorem parity_clash (w y z : Nat)
+    (even : w = 2*y) (odd : w = 2*z + 1) : False := by
+  omega
+\end{lean}
+In the original proof, \code{grind} checks the expansion before
+\code{omega} handles the parity contradiction. Separating these
+tasks makes it easier to identify the missing step when a tactic fails.
+
+\tryit{For $x=7$, calculate $k$ and $z$. Which hypothesis must fail?}
+\answer{$k=3$ and $z=24$. The square is 49, so no natural $y$ can
+satisfy $49=2y$.}
 \lesson{Triangle inequality: prepare the arithmetic}\label{tri}
 \source{triangle-inequality/TriangleInequality/Lengths.lean}
 \source{triangle-inequality/TriangleInequality.lean}
+For the square-root identities used here, see~\cite{sqrt}.\par
 The trip $(3,0)$ followed by $(0,4)$ has length $3+4=7$. Its direct
 displacement $(3,4)$ has length 5. To cover all real displacements,
 the project defines
@@ -510,9 +1402,98 @@ match. Since $\sqrt{x^2}=|x|$, Lean obtains $|x+y|\le|x|+|y|$.
 \tryit{Why would replacing $|x|$ by $x$ fail?}
 \answer{Take $x=-3$. The square root of 9 is 3.}
 
+
+\subpage{Three routes and the meaning of equality}{routes}
+Walking along two paths and measuring the distance between the endpoints
+give different quantities. This is why the triangle inequality compares
+a sum of lengths with the length of a sum.
+
+\begin{center}
+\begin{tikzpicture}[x=.83cm,y=.72cm]
+\draw[ink,thick,->] (0,0)--node[below]{$3$}(3,0);
+\draw[ink,thick,->] (3,0)--node[right]{$4$}(3,4);
+\draw[sea,very thick,->] (0,0)--node[above,sloped]{$5$}(3,4);
+\node[left] at (0,0){$A$};\node[right] at (3,0){$B$};
+\node[above] at (3,4){$C$};
+\node[align=left,anchor=west] at (4.3,3.6){Turn a corner: $5<3+4$.};
+\draw[ink,thick,->] (4.5,2.55)--(6.1,2.55);
+\draw[ink,thick,->] (6.1,2.55)--(9.3,2.55);
+\draw[sea,very thick,->] (4.5,2.25)--(9.3,2.25);
+\node at (6.9,1.85){Straight: $15=5+10$.};
+\draw[ink,thick,->] (4.5,.95)--(9.3,.95);
+\draw[ink,thick,->] (9.3,.65)--(7.38,.65);
+\draw[sea,very thick,->] (4.5,.35)--(7.38,.35);
+\node at (6.9,-.1){Backtrack: $3<5+2$.};
+\end{tikzpicture}
+
+{\small Dark arrows show the two legs. The lower or diagonal teal arrow
+shows the direct movement. Each sketch has its own scale.}
+\end{center}
+\subsection{Use a sign as a warning}
+For movements $(5,0)$ and $(-2,0)$, the total distance walked is
+$5+2=7$. The final displacement is $(3,0)$. The dot product is
+$5(-2)=-10$, while the product of the lengths is $10$. Their
+squares agree, yet the dot product is strictly less than 10.
+This is why a proof about squared quantities must keep track of signs.
+
+\subsection{What the equality case teaches}
+If the movements are $(3,4)$ and $(6,8)$, the second is twice the
+first. The total displacement is $(9,12)$ and the lengths are
+$5,10,15$. This time the dot product is $3\cdot6+4\cdot8=50$,
+equal to $5\cdot10$. The intermediate bound is exact.
+
+\tryit{Does the inequality become false if one of the legs is zero?}
+\answer{No. If $A=B$, then $AB=0$ and $BC=AC$. The non-strict
+inequality includes this case without any extra assumption.}
+
+\subpage{Read a proof that transports an inequality}{transport}
+\source{triangle-inequality/TriangleInequality/Lengths.lean}
+The project proves the two-coordinate Cauchy--Schwarz bound
+\cite{cauchy}. The relation between square roots and absolute values
+comes from Mathlib's real square-root API~\cite{sqrt}.
+Let $u,v$ be the lengths and write $p=ac+bd$, $q=ad-bc$.
+The proof has established $(uv)^2-p^2=q^2$. We need $p^2\le(uv)^2$.
+
+\subsection{Use an equality inside a proposition}
+The compact expression in the file has three operations.
+\begin{lean}
+sub_nonneg.mp
+  ((square_gap a b c d).symm ▸ sq_nonneg (a*d - b*c))
+\end{lean}
+Read from the inside out. The fact \code{sq_nonneg} proves
+$0\le q^2$. The equality in reverse gives $q^2=(uv)^2-p^2$.
+The symbol \code{▸} transports evidence along that equality.
+This yields $0\le(uv)^2-p^2$. The forward implication of
+\code{sub_nonneg} converts that into the desired inequality.
+
+\subsection{An expanded equivalent calculation}
+In the context of the triangle project, the following lines can replace
+the compact argument for the squared inequality.
+\begin{lean}
+have h : 0 ≤ (len a b * len c d)^2 - (a*c + b*d)^2 := by
+  rw [square_gap]
+  exact sq_nonneg _
+have sq : (a*c + b*d)^2 ≤ (len a b * len c d)^2 :=
+  sub_nonneg.mp h
+\end{lean}
+The first proof starts at the target and rewrites the difference to
+a square. The original expression starts at a known fact and changes
+its type. Both are useful reading strategies.
+
+\subsection{Check the missing sign}
+In the next step \code{nlinarith} needs the nonnegative product
+$uv$. The code supplies it using \code{mul_nonneg} and the
+nonnegativity of the two square roots. Negative dot products cause
+no difficulty because $p\le |p|$.
+
+\tryit{Which implication would convert $p^2\le(uv)^2$ back into a
+nonnegative difference?}
+\answer{\code{sub_nonneg.mpr}. Its input and output are reversed
+from those of \code{sub_nonneg.mp}.}
 \lesson{Gambler's ruin: the order of quantifiers}\label{ruin}
 \source{init-project/InitProject/GamblersRuin.lean}
 \source{init-project/InitProject.lean}
+For the classical random walk result see~\cite[Prop.~4.4.1]{porod}.\par
 A fair toss adds or removes one coin. Stop at zero or a target $M$.
 Starting at $i$, the expected duration is $i(M-i)$. The formal model
 defines this mean through a limit of finite counts. With $i=1$ and
@@ -559,10 +1540,144 @@ satisfies the proof's strict requirement.}
 \answer{$cv/\varepsilon=180$, so 181 works. The bound is sufficient
 even though the actual sequence approaches 2 much sooner.}
 
+
+\subpage{A two-toss tree for gambler's ruin}{tree}
+Start with one coin and stop at zero or three. Heads adds one, tails
+removes one. The game ends when either boundary is reached. A cutoff
+of two means that we count at most two tosses, even on a path where
+the game could continue.
+
+\begin{center}
+\begin{tikzpicture}[x=2.65cm,y=.81cm,every node/.style={font=\small}]
+\node[draw,rounded corners] (s) at (0,0) {1 coin};
+\node[draw,rounded corners,fill=sea!14] (l) at (1,1.4) {0 coins};
+\node[draw,rounded corners] (r) at (1,-1.4) {2 coins};
+\node[draw,rounded corners,fill=orange!17] (a) at (2,0) {1 coin};
+\node[draw,rounded corners,fill=sea!14] (b) at (2,-2.8) {3 coins};
+\foreach \u/\v/\t in {s/l/tails,s/r/heads,r/a/tails,r/b/heads}
+\draw[->,ink] (\u)--node[above,sloped]{\t}(\v);
+\node[right=5pt] at (l.east){stop after 1};
+\node[right=5pt] at (a.east){cutoff at 2};
+\node[right=5pt] at (b.east){stop after 2};
+\end{tikzpicture}
+\end{center}
+The upper branch occurs with probability $1/2$. Each of the lower
+leaves needs two independent outcomes and has probability $1/4$.
+The average number of counted tosses is
+\[
+ \tfrac12\cdot1+\tfrac14\cdot2+\tfrac14\cdot2=\tfrac32.
+\]
+The three leaves are not equally likely. Simply averaging their
+counts would give $5/3$, which answers a different question.
+
+\subsection{Read the tree a second way}
+Count the first toss once. The tails branch has no tosses left to count.
+The heads branch has one more toss available and is still live.
+Their equally weighted average gives $1+(0+1)/2=3/2$. This is why
+the definition of \code{duration} divides by two at each live node.
+
+\subsection{Compare with the classical result}
+For a symmetric random walk with boundaries $a,b$ and starting value
+$x$, the standard mean hitting time is $(x-a)(b-x)$
+\cite[Prop.~4.4.1, Eq.~(4.19)]{porod}. Substitution of $0,3,1$
+for $a,b,x$ gives 2. The local formalization approaches that number
+using finite counts and rational bounds.
+
+\tryit{Which branch is responsible for a possible third toss?}
+\answer{Heads then tails. It returns to one coin without hitting a boundary.}
+
+\subpage{Why the game proof needs three facts at once}{invariant}
+\source{init-project/InitProject/GamblersRuin.lean}
+At cutoff $n$, write $D_n(i)$ for the counted mean,
+$V(i)=i(M-i)$ for the proposed answer, $G_n(i)=V(i)-D_n(i)$ for
+the gap, and $C=M^2$. The theorem \code{cutoff_bound} proves
+\[
+ 0\le D_n(i),\qquad 0\le G_n(i),\qquad
+ (C+n)G_n(i)\le CV(i).
+\]
+Why prove these together? The first inequality pays for a step in
+the third, and the second lets us turn the estimate into a bound
+on the absolute error.
+
+\subsection{Check the start and the boundaries}
+With no tosses left, $D_0=0$. The gap equals $V$, so the final
+inequality is equality. At either boundary, both $V$ and $D_n$
+vanish. The remaining case has $0<i<M$.
+
+\subsection{Average the neighbor estimates}
+A little algebra gives
+$V(i-1)+V(i+1)=2V(i)-2$. Subtract the recurrence for $D$ from
+the recurrence for $V$. Both include a first toss, so the ones cancel.
+\[
+ G_{n+1}(i)=\frac{G_n(i-1)+G_n(i+1)}2.
+\]
+An average of nonnegative gaps is nonnegative. Average the two upper
+bounds from the induction hypothesis. The quantity named
+\code{averaged} in Lean says
+\[
+ (C+n)G_{n+1}(i)\le C(V(i)-1).
+\]
+
+\subsection{Find the missing copy of the gap}
+Our goal has coefficient $C+n+1$. We need one extra copy of
+$G_{n+1}(i)$. The counted mean is nonnegative, so the gap is at
+most $V(i)$, which is at most $C$. This is the fact called
+\code{spare}. Add it to the preceding inequality.
+\[
+ (C+n+1)G_{n+1}(i)\le C(V(i)-1)+C=CV(i).
+\]
+The induction now closes. The phrase \code{generalizing i} matters
+because the two uses of the induction hypothesis have different balances.
+
+\tryit{Where would this calculation fail if the mean could be negative?}
+\answer{We could no longer deduce $G_{n+1}(i)\le V(i)$ by subtraction.}
+
+\subpage{A graph of the error and its upper bound}{errorgraph}
+For target 3 and starting balance 1, we have $V=2$ and $C=9$.
+The formal estimate gives $G_n\le18/(9+n)$. In this particular
+game, every live balance has one way to end and one way to continue.
+The symmetry of balances 1 and 2 gives $G_{n+1}=G_n/2$, with $G_0=2$.
+
+\begin{center}
+\begin{tikzpicture}[x=.83cm,y=1.55cm,font=\small]
+\foreach \y in {0,0.5,1,1.5,2}{
+\draw[gray!25] (0,\y)--(10,\y);
+\node[left] at (0,\y){\y};}
+\draw[->] (0,0)--(10.6,0);
+\draw[->] (0,0)--(0,2.35) node[above]{gap};
+\foreach \x in {0,2,4,6,8,10}\node[below] at (\x,0){\x};
+\draw[ink,dashed,thick] plot[domain=0:10,samples=11] (\x,{18/(9+\x)});
+\draw[sea,thick] plot[domain=0:10,samples=11] (\x,{2/(2^\x)});
+\foreach \x in {0,...,10}{
+\fill[sea] (\x,{2/(2^\x)}) circle(1.7pt);
+\draw[ink] (\x,{18/(9+\x)}) circle(2pt);}
+\node[ink,above] at (6.8,1.32){Upper bound};
+\node[sea,above] at (5,.22){Actual gap};
+\node[below] at (5,-.26){Cutoff $n$};
+\end{tikzpicture}
+\end{center}
+Each marker represents a whole-number cutoff. The connecting
+segments help follow the two sequences. At cutoff 4 the gap is $1/8$.
+The bound there is $18/13$, more than ten times as large. A loose
+bound can still be a useful proof tool because it works across targets.
+
+\subsection{Compare three answers to the same question}
+How long must we count to guarantee an error below $0.1$?
+For this small game, the exact gap first drops below $0.1$ at $n=5$.
+The displayed upper bound works as soon as $9+n>180$, or $n\ge172$.
+The general Lean proof uses the simpler sufficient condition $n>180$.
+All three are valid guarantees. Only the first is the smallest cutoff.
+
+\tryit{What happens if the requested error is exactly $1/8$ and
+the definition asks for a strict inequality?}
+\answer{At $n=4$ the gap equals the tolerance. Use $n=5$ to obtain
+a strictly smaller gap. This is why a cutoff chosen by rounding up
+may need one more step.}
 \lesson{Riemann hypothesis: read the last line first}\label{rh}
 \source{riemann-hypothesis/src/Statements.lean}
 \source{riemann-hypothesis/src/New/Main.lean}
 \source{riemann-hypothesis/src/Main.lean}
+The definitions used in the exported result are documented in Mathlib~\cite{zeta}.\par
 Start with the exported theorem. You can understand its logical form
 without knowing the details of the analytic number theory.
 \begin{lean}
@@ -608,7 +1723,139 @@ $\mathrm{Re}(s)<1$. Finally identify that $L$-function with zeta.
 in \code{src/New/Reduction/OneSidedBound.lean}. This chapter explains
 the final application, without independently auditing its dependencies.}
 
+
+\subpage{What the critical line means}{reflection}
+Write a complex number as $s=x+yi$. Its real part is $x$ and its
+imaginary part is $y$. The zeta function can be introduced by the
+series $\sum_{n\ge1}n^{-s}$ for $x>1$. To discuss zeros in the
+critical strip, one uses its analytic continuation
+\cite{definition,zeros}. The series definition alone does not
+converge throughout that strip.
+
+\begin{center}
+\begin{tikzpicture}[x=7cm,y=1cm,font=\small]
+\fill[sea!6] (0,0) rectangle (1,3.1);
+\draw[->] (-.12,0)--(1.19,0) node[right]{$x$};
+\draw[->] (0,-.15)--(0,3.5) node[above]{$y$};
+\draw[ink] (1,0)--(1,3.1);
+\draw[sea,thick,dashed] (.5,0)--(.5,3.1);
+\foreach \x/\t in {0/0,.5/{1/2},1/1}\node[below] at (\x,-.05){$\t$};
+\draw[ink,thick] (.3,1.5) circle(2pt) (.7,1.5) circle(2pt);
+\draw[ink,->] (.32,1.5)--(.68,1.5);
+\node[above] at (.26,1.7){$0.3+yi$};
+\node[above] at (.75,1.7){$0.7+yi$};
+\node[sea] at (.5,3.42){Critical line};
+\end{tikzpicture}
+
+{\small A hypothetical pair of reflected points. Neither point is
+presented as a measured zero.}
+\end{center}
+Inside $0<x<1$, reflection in the critical line sends
+$s$ to $1-\overline{s}=(1-x)+yi$. If a zero on the left would imply
+one at the reflected point, ruling out the right half also rules out
+the left. A point with $x=1/2$ stays on the line under reflection.
+
+\subsection{What this diagram leaves to prove}
+Symmetry alone allows off-center pairs. The difficult premise of
+the project's final argument is nonvanishing on the right.
+The diagram explains why that premise is useful. The RH statement
+uses Mathlib's \code{riemannZeta} and \code{RiemannHypothesis}
+definitions~\cite{zeta}. In the source, the two directions of a
+previously proved equivalence let the author use an open-strip
+statement instead of redoing the reduction.
+
+\tryit{Reflect $0.48-3i$. Is the imaginary part negated?}
+\answer{The point becomes $0.52-3i$. Conjugating first and then
+subtracting from 1 leaves the imaginary coordinate unchanged.}
+
+\subpage{Isolate the logic of the reflection argument}{mirrorlogic}
+A useful way to study a difficult theorem is to keep its logical
+dependencies but replace an unfamiliar object by a simpler one.
+Here a predicate $Z(x)$ marks a hypothetical horizontal coordinate.
+We double the coordinate, so the center is 1 and reflection is $2-x$.
+
+% practice
+\begin{lean}
+theorem mirror (Z : Int → Prop)
+    (reflect : ∀ x, Z x → Z (2-x))
+    (right : ∀ x, 1 < x → ¬ Z x)
+    (x : Int) (hx : Z x) : x = 1 := by
+  by_cases h : 1 < x
+  · exact False.elim (right x h hx)
+  by_cases left : x < 1
+  · have beyond : 1 < 2-x := by omega
+    exact False.elim (right (2-x) beyond (reflect x hx))
+  omega
+\end{lean}
+The first case contradicts the exclusion immediately. In the second,
+\code{reflect x hx} supplies a marked point on the forbidden side.
+The last case has $x\le1$ and $x\ge1$, so $x=1$ follows.
+The term \code{False.elim} turns evidence of impossibility into
+a proof of the goal in that branch.
+
+\subsection{What the variables stand for}
+The argument \code{Z : Int → Prop} is a predicate. For each integer,
+it gives a proposition. The name \code{hx} is evidence that the
+predicate holds at the selected integer. The parameter \code{right}
+accepts a point and an inequality and produces a negation. That
+negation itself takes one more argument, the evidence it contradicts.
+
+\subsection{What the small theorem does not establish}
+The example assumes reflection and exclusion. It proves neither
+analytic fact and does not define a complex function. The original
+proof must handle characters, a pole, and the correct notion of a
+zero. The point of this exercise is to see exactly which assumptions
+a proof by symmetry consumes.
+
+\tryit{Remove the exclusion assumption. Can $Z$ mark both 0 and 2?}
+\answer{Yes. Take $Z(x)$ to mean $x=0$ or $x=2$. This predicate
+is symmetric, yet neither marked coordinate equals 1.}
+
+\subpage{Follow the dependency chain without losing the goal}{depgraph}
+\source{riemann-hypothesis/src/New/Reduction/OneSidedBound.lean}
+Read the diagram from bottom to top to ask what a result needs.
+Read it from top to bottom to see how evidence is used. These are
+selected dependencies with intermediate declarations omitted.
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=.79cm,font=\small,
+box/.style={draw=ink,rounded corners,inner sep=4pt,align=center}]
+\node[box] (a) at (-3,0) {Short forms};
+\node[box] (b) at (0,0) {Enough forms};
+\node[box] (c) at (3,0) {Lower bound};
+\node[box,fill=sea!9] (ineq) at (0,-1.3){\code{star_inequality}};
+\node[box] (bound) at (0,-2.5){Prime remainder estimate};
+\node[box] (crit) at (3.5,-3.65){Zero criterion};
+\node[box,fill=sea!9] (grh) at (0,-3.65){\code{New.grh}};
+\node[box] (ref) at (3.5,-4.9){Reflection};
+\node[box,fill=sea!9] (end) at (0,-4.9){\code{riemannHypothesis}};
+\foreach \s/\t in {a/ineq,b/ineq,c/ineq,ineq/bound,bound/grh,crit/grh,grh/end,ref/end}
+\draw[->,thick,sea] (\s)--(\t);
+\end{tikzpicture}
+\end{center}
+
+\subsection{Read a bound before reading its proof}
+The theorem \code{star_inequality} in \code{MainInequality.lean}
+controls a sum of prime-related errors. The later argument produces
+a bound with exponent $-1/2+\varepsilon$. Given a point $\rho$ to
+the right of the critical line, the proof chooses
+$1/2<\beta<\mathrm{Re}(\rho)$. Setting
+$\varepsilon=\beta-1/2$ gives $\beta-1$ for that exponent.
+This is exactly the form needed by the criterion under its other
+arithmetic hypotheses. The criterion is in \code{Zeros/Criterion.lean}.
+
+\subsection{Keep track of scope}
+The diagram describes the checkout's argument. The references on zeta
+explain the mathematical definitions. The trace through the named
+files explains how the local development claims the result.
+Independent validation of compiled proofs is a separate task
+\cite{validation}. When reading another formalization, first identify
+the proposition, then list its premises, then check their provenance.
+
+\tryit{Which box would remain unproved if you supplied reflection alone?}
+\answer{\code{New.grh}, the right-half-plane nonvanishing statement.}
 \lesson{Navigate projects, imports and namespaces}\label{modules}
+For the import rules and build system see~\cite{modules,lake}.\par
 The repository root holds separate projects. Start inside the folder
 containing the relevant \code{lakefile.toml}. Only the practice file
 is designed to run directly at the root with the explicit toolchain.
@@ -658,6 +1905,7 @@ parameters explicitly.
 
 \lesson{Write a calculation and organize a proof}\label{calc}
 \source{LeanPractice.lean}
+For longer examples of calculations with equalities and inequalities see~\cite[Ch.~2]{basics}.\par
 The sum of squares proof on page~\pageref{squares} uses a short list of
 rewrites. When you are working out a proof on paper, it can be easier to
 write each intermediate expression in Lean first. The \code{calc}
@@ -708,6 +1956,7 @@ different cases, place them under separate bullets.
 you exactly which rule is required.}
 
 \lesson{Choose tactics and diagnose errors}\label{debug}
+The tactic reference gives the syntax and options for Lean’s built-in tactics~\cite{tactics}.\par
 Before trying another tactic, read the goal and identify the change
 you need. The project matters. For instance, the triangle project
 imports Mathlib's arithmetic tactics while the practice file uses Lean alone.
@@ -748,6 +1997,7 @@ For instance, after rewriting a numerical formula, \code{rw} may close
 the remaining equality by computation. Remove the extra tactic.
 
 \lesson{Run experiments and check assumptions}\label{lab}
+For a discussion of the trust boundary, see~\cite{validation}.\par
 \subsection{Ask Lean different questions}
 \begin{lean}
 #check Nat.mul_add
@@ -800,6 +2050,13 @@ skill: identify the inputs of a known theorem and supply them in order.
 
 
 {\small\textbf{Rebuild this handbook.} From the root directory run
-\code{latexmk -xelatex LeanHandbook.tex}. The source uses the
+\code{latexmk -xelatex -bibtex LeanHandbook.tex}. Keep the BibTeX file
+\code{LeanHandbook.bib} beside the source. The source uses the
 \code{acmart} class in \code{acmsmall} format.}
+
+\clearpage
+\phantomsection
+\label{references}
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{LeanHandbook}
 \end{document}
