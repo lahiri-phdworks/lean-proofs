@@ -111,6 +111,4 @@ open ProbBMC.GamblersRuin
 #print axioms expected_duration
 ```
 
-The first command gives $15/8$. For more probability examples, see
-`condition_positive`, `geo1Plus_step` and `normalized_paths_converge`
-in [InitProject.lean](InitProject.lean).
+The first command gives $15/8$.

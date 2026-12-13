@@ -23,9 +23,6 @@ cd init-project
 lake build
 ```
 
-The same project also covers conditional expectation, path weights,
-geometric loops and dice experiments. See [InitProject.lean](init-project/InitProject.lean).
-
 ## Reading the Riemann hypothesis formalization
 
 Start with the [statements](riemann-hypothesis/src/Statements.lean), then
