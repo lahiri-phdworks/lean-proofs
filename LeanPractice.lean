@@ -105,4 +105,137 @@ example {A B : Prop} (step : A → B) (known : A) : B := by
 #check @finish
 #print axioms layers
 
+-- Extended handbook labs. These examples use the definitions above.
+
+def addTo (x y : Nat) : Nat := x + y
+def plusThree : Nat → Nat := addTo 3
+#eval plusThree 8
+
+theorem chain {A B C : Prop} (f : A → B) (g : B → C) :
+    A → C := by
+  intro ha
+  have hb : B := f ha
+  exact g hb
+
+#eval (3 + 4 : Nat) == 7
+#check (3 + 4 : Nat) = 7
+#eval decide ((3 + 4 : Nat) = 7)
+
+example (n : Nat) : n + 0 = n := rfl
+example (n : Nat) : 0 + n = n := Nat.zero_add n
+
+def twiceValue {α : Type} [Add α] (x : α) : α := x + x
+
+#eval twiceValue (7 : Nat)
+#eval twiceValue (-3 : Int)
+#check @twiceValue
+#synth Add Nat
+
+inductive Toss where
+  | heads
+  | tails
+  deriving Repr, DecidableEq
+
+def move (i : Nat) : Toss → Nat
+  | .heads => i + 1
+  | .tails => i - 1
+
+#eval move 3 .tails
+
+def playOne (target i : Nat) (t : Toss) : Nat :=
+  if 0 < i ∧ i < target then move i t else i
+
+example (m : Nat) (t : Toss) : playOne m 0 t = 0 := by
+  simp [playOne]
+
+def replay (target i : Nat) : List Toss → Nat
+  | [] => i
+  | t :: ts => replay target (playOne target i t) ts
+
+#eval replay 3 1 [.heads, .heads, .tails]
+
+theorem replay_zero (m : Nat) (ts : List Toss) :
+    replay m 0 ts = 0 := by
+  induction ts with
+  | nil => rfl
+  | cons t ts ih =>
+    simp [replay, playOne, ih]
+
+example (t : Toss) : move 2 t = 3 ∨ move 2 t = 1 := by
+  cases t with
+  | heads => left; rfl
+  | tails => right; rfl
+
+theorem twice_iff (n : Nat) : Twice n ↔ n = 2*(n/2) := by
+  constructor
+  · intro h
+    obtain ⟨k, hk⟩ := h
+    omega
+  · intro h
+    exact ⟨n/2, h⟩
+
+example (n : Nat) (h : Twice n) : n = 2*(n/2) :=
+  (twice_iff n).mp h
+
+example : Twice 18 := by
+  apply (twice_iff 18).mpr
+  decide
+
+example : ∀ n : Nat, ∃ m : Nat, n < m := by
+  intro n
+  exact ⟨n+1, Nat.lt_succ_self n⟩
+
+example : ¬ ∃ m : Nat, ∀ n : Nat, n < m := by
+  intro h
+  obtain ⟨m, biggest⟩ := h
+  have bad : m < m := biggest m
+  exact Nat.lt_irrefl m bad
+
+theorem grow_stair (t n : Nat) (old : 2*t = n*(n+1)) :
+    2*(t+(n+1)) = (n+1)*(n+2) := by
+  rw [Nat.mul_add, old]
+  grind
+
+theorem staircase_again (n : Nat) :
+    2 * triangle n = n * (n+1) := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [triangle]
+    exact grow_stair (triangle n) n ih
+
+theorem same_steps (f g step : Nat → Nat)
+    (base : f 0 = g 0)
+    (hf : ∀ n, f (n+1) = f n + step n)
+    (hg : ∀ n, g (n+1) = g n + step n) :
+    ∀ n, f n = g n := by
+  intro n
+  induction n with
+  | zero => exact base
+  | succ n ih => rw [hf n, hg n, ih]
+
+example (n : Nat) : 6*squares n = n*(n+1)*(2*n+1) := by
+  refine same_steps (fun j => 6*squares j)
+    (fun j => j*(j+1)*(2*j+1)) (fun j => 6*(j+1)^2)
+    (by rfl) ?_ ?_ n
+  · intro j
+    rw [squares, Nat.mul_add]
+  · intro j
+    grind
+
+theorem sign_survives (g : Nat → Int)
+    (start : g 0 = -1) (flipSign : ∀ n, g (n+1) = -g n) :
+    ∀ n, g n ≠ 0 := by
+  intro n
+  induction n with
+  | zero => omega
+  | succ n ih =>
+    rw [flipSign n]
+    omega
+
+theorem apart (x y : Int) (h : x - y ≠ 0) : x ≠ y := by
+  intro equal
+  rw [equal] at h
+  exact h (Int.sub_self y)
+
 end Practice
