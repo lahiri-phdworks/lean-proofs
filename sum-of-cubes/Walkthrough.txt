@@ -1,0 +1,12 @@
+Can we arrange all the unit blocks into a flat square?
+Add one solid cube at a time. Compare the two totals.
+side 0 | add 0 | total 0 | square 0 x 0 = 0
+side 1 | add 1 | total 1 | square 1 x 1 = 1
+side 2 | add 8 | total 9 | square 3 x 3 = 9
+side 3 | add 27 | total 36 | square 6 x 6 = 36
+side 4 | add 64 | total 100 | square 10 x 10 = 100
+side 5 | add 125 | total 225 | square 15 x 15 = 225
+side 6 | add 216 | total 441 | square 21 x 21 = 441
+From side 3 to 4 the square grows from 6 x 6 to 10 x 10.
+Two strips and a corner add 64 dots. The new cube has 64 blocks.
+'SumOfCubes.cubes_eq_square' depends on axioms: [propext, Classical.choice, Quot.sound]

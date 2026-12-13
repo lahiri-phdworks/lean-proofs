@@ -1,0 +1,97 @@
+\documentclass[11pt]{article}
+\usepackage[paperwidth=6.5in,paperheight=9in,margin=.73in,headheight=15pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{libertine,amsmath,booktabs,tikz,fancyhdr,microtype}
+\usepackage[hidelinks]{hyperref}
+\definecolor{ink}{HTML}{183654}
+\definecolor{sea}{HTML}{006A66}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{sea}PROOF 4  IN LEAN}
+\fancyhead[R]{\small\sffamily Sum of squares}
+\fancyfoot[C]{\sffamily\thepage}
+\setlength\parindent{0pt}\setlength\parskip{6pt}
+\raggedbottom
+\newcommand{\pagehead}[2]{\clearpage\pdfbookmark[1]{#2}{page#1}{\sffamily\bfseries\color{sea}#1\par}{\LARGE\bfseries\color{ink}#2\par}}
+\newcommand{\topic}[1]{\par{\large\bfseries\color{sea}#1}\par\nobreak}
+\newcommand{\note}[1]{\par\smallskip\noindent\colorbox{sea!8}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small\strut #1\strut}}\par}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\begin{document}
+\pagehead{01 / THE QUESTION}{How many blocks are in the tower?}
+Imagine building a stepped tower. The top layer is a single block.
+Below it sits a square of side 2, then a square of side 3, and so on.
+Here are the first four layers laid out side by side.
+
+\begin{center}
+\begin{tikzpicture}[scale=.62]
+\foreach \n/\x in {1/0,2/2,3/5,4/9}{
+\begin{scope}[shift={(\x,0)}]
+\fill[sea!16] (0,0) rectangle (\n,\n);
+\draw[step=1,sea] (0,0) grid (\n,\n);
+\node[below=3pt] at (\n/2,0) {$\n^2$};
+\end{scope}}
+\end{tikzpicture}
+\end{center}
+The four layers contain $1+4+9+16=30$ blocks. What if we build
+100 layers? Adding 100 separate numbers would take a while.
+
+\topic{A shortcut worth proving}
+Write $S_n$ for the total through layer $n$. There is a formula
+using just the number of layers.
+\[
+ \boxed{S_n=1^2+2^2+\cdots+n^2=\frac{n(n+1)(2n+1)}6.}
+\]
+For four layers it gives $4\cdot5\cdot9/6=30$. For 100 layers it gives
+$100\cdot101\cdot201/6=338{,}350$.
+
+\topic{Which part should we check?}
+The tower grows by exactly $(n+1)^2$ blocks when we add a new
+layer. If the formula starts at zero and grows by exactly the same
+amount, it must give the right answer at every step.
+This is the idea behind \emph{mathematical induction}.
+
+\note{\textbf{Try it.} The fourth layer brings the count to 30.
+Predict the fifth total by adding just one square. Check it using
+the formula before turning the page.}
+
+\pagehead{02 / THE PROOF}{Track the change in the total}
+\topic{1. Clear the denominator}
+Set $P_n=n(n+1)(2n+1)$. We will prove $6S_n=P_n$. This keeps
+the arithmetic in whole numbers and will show that division by
+six leaves no remainder.
+
+\topic{2. Compare two neighboring values}
+Substitute $n+1$ into $P_n$ and take out the common factor $n+1$.
+\[
+\begin{aligned}
+ P_{n+1}-P_n
+ &=(n+1)(n+2)(2n+3)-n(n+1)(2n+1)\\
+ &=(n+1)\big[(n+2)(2n+3)-n(2n+1)\big]\\
+ &=(n+1)\big[2n^2+7n+6-2n^2-n\big]\\
+ &=6(n+1)^2.
+\end{aligned}
+\]
+This explains the 6. The numerator grows by six copies of the
+new layer. Lean checks this algebra in \code{next_layer}.
+
+\topic{3. Prove the formula for every tower}
+For zero layers, $6S_0=0=P_0$. Suppose $6S_n=P_n$.
+When we add one layer,
+\[
+ 6S_{n+1}=6S_n+6(n+1)^2=P_n+6(n+1)^2=P_{n+1}.
+\]
+This establishes the next case. Starting at zero, the argument
+covers every natural number. Now divide both sides by six.
+
+\topic{Read the Lean step}
+In \code{SumOfSquares.lean}, the induction step is one line.
+\begin{verbatim}
+rw [squares, Nat.mul_add, ih, next_layer]
+\end{verbatim}
+The four rewrites expose the added layer, distribute six, replace
+the old total using the induction hypothesis \code{ih}, and use
+the polynomial identity above.
+
+\note{\textbf{Answer.} $30+5^2=55$. The formula agrees because
+$5\cdot6\cdot11/6=55$. Run \code{lake env lean Walkthrough.lean}
+after \code{lake build} to see the counts through six layers.}
+\end{document}

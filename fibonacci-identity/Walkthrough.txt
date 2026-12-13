@@ -1,0 +1,15 @@
+Take three consecutive Fibonacci numbers a, b, c.
+Subtract the square of the middle from the product of the ends.
+n=0 | 0, 1, 1 | 0 - 1 = -1
+n=1 | 1, 1, 2 | 2 - 1 = 1
+n=2 | 1, 2, 3 | 3 - 4 = -1
+n=3 | 2, 3, 5 | 10 - 9 = 1
+n=4 | 3, 5, 8 | 24 - 25 = -1
+n=5 | 5, 8, 13 | 65 - 64 = 1
+n=6 | 8, 13, 21 | 168 - 169 = -1
+n=7 | 13, 21, 34 | 442 - 441 = 1
+n=8 | 21, 34, 55 | 1155 - 1156 = -1
+n=9 | 34, 55, 89 | 3026 - 3025 = 1
+The next gap is the negative of this one. Starting at -1 gives alternating signs.
+'FibonacciIdentity.cassini' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibonacciIdentity.never_equal' depends on axioms: [propext, Classical.choice, Quot.sound]

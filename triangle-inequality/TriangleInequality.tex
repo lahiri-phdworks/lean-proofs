@@ -1,0 +1,97 @@
+\documentclass[11pt]{article}
+\usepackage[paperwidth=6.5in,paperheight=9in,margin=.73in,headheight=15pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{libertine,amsmath,booktabs,tikz,fancyhdr,microtype}
+\usepackage[hidelinks]{hyperref}
+\definecolor{ink}{HTML}{183654}
+\definecolor{sea}{HTML}{006A66}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{sea}PROOF 5  IN LEAN}
+\fancyhead[R]{\small\sffamily Triangle inequality}
+\fancyfoot[C]{\sffamily\thepage}
+\setlength\parindent{0pt}\setlength\parskip{6pt}
+\raggedbottom
+\newcommand{\pagehead}[2]{\clearpage\pdfbookmark[1]{#2}{page#1}{\sffamily\bfseries\color{sea}#1\par}{\LARGE\bfseries\color{ink}#2\par}}
+\newcommand{\topic}[1]{\par{\large\bfseries\color{sea}#1}\par\nobreak}
+\newcommand{\note}[1]{\par\smallskip\noindent\colorbox{sea!8}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small\strut #1\strut}}\par}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\begin{document}
+\pagehead{01 / THE QUESTION}{Can a detour ever be shorter?}
+Imagine walking three meters east from $A$ to $B$, then four meters
+north to $C$. On an open, flat field you could also walk straight
+from $A$ to $C$. Which route is shorter?
+
+\begin{center}
+\begin{tikzpicture}[scale=.84]
+\fill[sea!7] (0,0)--(3,0)--(3,4)--cycle;
+\draw[ink,very thick] (0,0)--node[below]{3 m}(3,0)--node[right]{4 m}(3,4);
+\draw[sea,very thick] (0,0)--node[above,sloped]{5 m}(3,4);
+\draw[ink] (2.65,0)--(2.65,.35)--(3,.35);
+\foreach \x/\y/\p/\t in {0/0/left/A,3/0/right/B,3/4/above/C}{
+\fill[ink] (\x,\y) circle(2pt) node[\p] {$\t$};}
+\end{tikzpicture}
+\end{center}
+Pythagoras gives $AC=\sqrt{3^2+4^2}=5$ meters. The detour is
+$3+4=7$ meters long. The triangle inequality says that for any
+three points in the plane,
+\[
+ \boxed{AC\le AB+BC.}
+\]
+Here $AB$ means the distance between the two points. The symbol
+$\le$ allows equality. If $B$ lies on the straight segment from
+$A$ to $C$, splitting the trip at $B$ adds no distance.
+
+\topic{A version on a number line}
+Move five steps right and two left. You walked seven steps but
+ended only three steps from the start. An absolute value measures
+distance from zero, so this becomes
+\[
+ |5+(-2)|=3\le |5|+|-2|=7.
+\]
+\note{\textbf{Try it.} First move 3 units right and 4 up. Then move
+6 right and 8 up. Compare the two route lengths.}
+
+\pagehead{02 / THE PROOF}{Why the inequality always holds}
+Call the first movement $(a,b)$ and the second $(c,d)$. The first
+coordinate gives horizontal change and the second vertical change.
+Both can be negative. The two lengths and the direct distance are
+\[
+ u=\sqrt{a^2+b^2},\quad v=\sqrt{c^2+d^2},\quad
+ w=\sqrt{(a+c)^2+(b+d)^2}.
+\]
+\topic{1. Square both sides}
+Distances are nonnegative, so comparing their squares preserves
+their order. Expand the two expressions.
+\[
+\begin{aligned}
+ w^2&=u^2+v^2+2(ac+bd),\\
+ (u+v)^2&=u^2+v^2+2uv.
+\end{aligned}
+\]
+Only the last terms differ. It suffices to show $ac+bd\le uv$.
+The expression $ac+bd$ is called the dot product.
+
+\topic{2. Find the hidden square}
+A useful trick is to subtract the squares of the two quantities.
+\[
+\begin{aligned}
+ (uv)^2-(ac+bd)^2
+ &=(a^2+b^2)(c^2+d^2)-(ac+bd)^2\\
+ &=a^2d^2-2abcd+b^2c^2\\
+ &=(ad-bc)^2\ge0.
+\end{aligned}
+\]
+Thus $|ac+bd|\le uv$ since $uv\ge0$. This also gives $ac+bd\le uv$,
+even when the dot product is negative. Substitution above yields
+$w^2\le(u+v)^2$, so $w\le u+v$.
+
+\topic{3. Follow the Lean proof}
+In \code{Lengths.lean}, \code{square_gap} checks the expansion and
+\code{dot_bound} proves the comparison. The theorem \code{direct_route}
+cancels the coordinates of $B$. Setting both vertical
+moves to zero gives \code{absolute_triangle}.
+
+\note{\textbf{Answer.} The legs measure 5 and 10. Together they move
+you $(9,12)$, of length $\sqrt{81+144}=15$. Both routes have length
+15 because the second move continues in the same direction.}
+\end{document}

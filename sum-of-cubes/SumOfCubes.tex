@@ -1,0 +1,86 @@
+\documentclass[11pt]{article}
+\usepackage[paperwidth=6.5in,paperheight=9in,margin=.73in,headheight=15pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{libertine,amsmath,booktabs,tikz,fancyhdr,microtype}
+\usepackage[hidelinks]{hyperref}
+\definecolor{ink}{HTML}{183654}
+\definecolor{sea}{HTML}{006A66}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{sea}PROOF 1  IN LEAN}
+\fancyhead[R]{\small\sffamily SumOfCubes}
+\fancyfoot[C]{\sffamily\thepage}
+\setlength\parindent{0pt}\setlength\parskip{6pt}
+\raggedbottom
+\newcommand{\pagehead}[2]{\clearpage\pdfbookmark[1]{#2}{page#1}{\sffamily\bfseries\color{sea}#1\par}{\LARGE\bfseries\color{ink}#2\par}}
+\newcommand{\topic}[1]{\par{\large\bfseries\color{sea}#1}\par\nobreak}
+\newcommand{\note}[1]{\par\smallskip\noindent\colorbox{sea!8}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small\strut #1\strut}}\par}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\begin{document}
+\pagehead{01 / THE QUESTION}{Can cubes make a square?}
+Break a solid cube of side 4 into unit blocks. It gives $4^3=64$
+blocks. Now break up cubes of sides 1, 2 and 3 as well.
+Spread all the blocks into a single layer. Can you make a square?
+
+\[
+ 1^3+2^3+3^3+4^3=1+8+27+64=100=(1+2+3+4)^2.
+\]
+\begin{center}
+\begin{tikzpicture}[scale=.33]
+\fill[ink!15] (0,0) rectangle (6,6);
+\fill[sea!25] (6,0) rectangle (10,6);
+\fill[sea!25] (0,6) rectangle (6,10);
+\fill[orange!30] (6,6) rectangle (10,10);
+\draw[white] (0,0) grid (10,10);
+\draw[ink] (0,0) rectangle (10,10) (0,6)--(10,6) (6,0)--(6,10);
+\foreach \x/\y/\t in {3/3/36,8/3/24,3/8/24,8/8/16}
+\node[fill=white,inner sep=2pt] at (\x,\y) {\t};
+\end{tikzpicture}
+
+\small The old square holds 36 blocks. Two strips and a corner add 64.
+\end{center}
+\topic{Guess the rule}
+Let $T_n=1+2+\cdots+n$, the number of dots in a staircase with
+rows of lengths 1 through $n$. Our claim is
+\[
+ \boxed{1^3+2^3+\cdots+n^3=T_n^2.}
+\]
+Adding the next cube should make the side grow by $n+1$.
+The picture shows this for one step. We need to prove that the
+new border always has the right size.
+
+\note{\textbf{Try it.} Add a cube of side 5 to the picture.
+How long is the new side? How many blocks belong to the border?}
+\pagehead{02 / THE PROOF}{Count the border}
+\topic{First, double the staircase}
+A staircase and its rotated copy fill an $n$ by $n+1$ rectangle.
+For $n=3$, the row sums are $1+3$, $2+2$ and $3+1$. In general,
+$2T_n=n(n+1)$. Lean's \code{double_triangle} proves this by
+induction. It starts at zero. Adding a row of length $n+1$ to both
+copies gives
+\[
+ 2T_{n+1}=n(n+1)+2(n+1)=(n+1)(n+2).
+\]
+\topic{Next, grow the square}
+Set $w=n+1$. The border consists of two $T_n$ by $w$ rectangles
+and a $w$ by $w$ corner. Its area is
+\[
+ 2T_nw+w^2=n(n+1)w+w^2=(n+1)w^2=w^3.
+\]
+This is exactly the next cube. The lemma \code{border} multiplies
+the staircase identity by $w$ using \code{congrArg}, which applies
+the same operation to both sides of an equality.
+\topic{Finish by induction}
+At $n=0$ there are no blocks and the square has area zero.
+Assume that the first $n$ cubes fill the old square. Add the
+border. The new square has exactly the total of the first $n+1$
+cubes. In \code{SumOfCubes.lean}, this whole step reads
+\begin{verbatim}
+rw [blocks, ih, border]
+\end{verbatim}
+Here \code{rw} rewrites the goal, \code{blocks} exposes the new cube,
+\code{ih} replaces the old sum by its square, and \code{border}
+identifies the two sides.
+
+\note{\textbf{Answer.} The side grows from 10 to 15. The border
+has $2(10)(5)+25=125=5^3$ blocks.}
+\end{document}

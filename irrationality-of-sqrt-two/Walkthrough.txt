@@ -1,0 +1,16 @@
+Could a fraction a/b square to 2? Exact equality needs a*a = 2*b*b.
+1/1 | 1 - 2 = -1
+3/2 | 9 - 8 = 1
+7/5 | 49 - 50 = -1
+17/12 | 289 - 288 = 1
+41/29 | 1681 - 1682 = -1
+99/70 | 9801 - 9800 = 1
+Even a difference of one rules out that fraction. What rules out every fraction?
+The proof forces both numbers to be even, so any solution could be halved.
+For example, a denominator of 40 would force these smaller denominators:
+denominator 40 | remainder on division by 2 = 0
+denominator 20 | remainder on division by 2 = 0
+denominator 10 | remainder on division by 2 = 0
+denominator 5 | remainder on division by 2 = 1
+Five is odd. Every positive starting denominator eventually runs out of factors of 2.
+'SqrtTwo.no_fraction' depends on axioms: [propext, Classical.choice, Quot.sound]

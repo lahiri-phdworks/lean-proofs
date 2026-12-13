@@ -4,14 +4,35 @@
 
 Run the exercises from this directory with `lean +leanprover/lean4:v4.36.0 LeanPractice.lean`. Rebuild the handbook with `latexmk -xelatex LeanHandbook.tex`.
 
-This repository contains two independent Lean 4 projects. Each has its own
+This repository contains seven independent Lean 4 projects. Each has its own
 compiler version and Lake configuration. Run commands inside the project
 you want to study.
 
 | Project | Lean | Start here |
 | --- | --- | --- |
+| [Sum of cubes](sum-of-cubes/) | 4.36.0 | [Square borders (PDF)](sum-of-cubes/SumOfCubes.pdf) · [Worked examples](sum-of-cubes/Walkthrough.txt) |
+| [Fibonacci identity](fibonacci-identity/) | 4.36.0 | [Cassini’s identity (PDF)](fibonacci-identity/FibonacciIdentity.pdf) · [Worked examples](fibonacci-identity/Walkthrough.txt) |
+| [Irrationality of √2](irrationality-of-sqrt-two/) | 4.36.0 | [Infinite descent (PDF)](irrationality-of-sqrt-two/SqrtTwo.pdf) · [Worked examples](irrationality-of-sqrt-two/Walkthrough.txt) |
+| [Sum of squares](sum-of-squares/) | 4.36.0 | [Square layers (PDF)](sum-of-squares/SumOfSquares.pdf) · [Worked examples](sum-of-squares/Walkthrough.txt) |
+| [Triangle inequality](triangle-inequality/) | 4.36.0 | [Direct routes (PDF)](triangle-inequality/TriangleInequality.pdf) · [Worked examples](triangle-inequality/Walkthrough.txt) |
 | [Probability and random walks](init-project/) | 4.36.0 | [Gambler's ruin (PDF)](init-project/GamblersRuin.pdf) · [Printed calculations](init-project/Walkthrough.txt) |
 | [Riemann hypothesis](riemann-hypothesis/) | 4.37.0-rc1 | [Reading guide (PDF)](riemann-hypothesis/LeanProofGuide.pdf) · [LaTeX source](riemann-hypothesis/LeanProofGuide.tex) |
+
+## Five short proofs to start with
+
+1. **Sum of cubes.** Arrange 1, 8, 27 and 64 blocks into a single square. Prove the pattern by induction.
+2. **Fibonacci identity.** Find out why $5 \cdot 13 - 8^2 = 1$ but $8 \cdot 21 - 13^2 = -1$.
+3. **Irrationality of √2.** Show that any exact fraction would force a smaller positive denominator.
+4. **Sum of squares.** Count the blocks in a tower with 100 square layers using induction.
+5. **Triangle inequality.** Compare a detour with the direct distance and derive $|x+y| \le |x|+|y|$ on the number line.
+
+All five use Lean 4.36.0. The triangle project also needs Mathlib. Run `lake exe cache get` inside that folder before the first build. From the repository root, choose one folder and run the same two Lake commands inside it.
+
+```sh
+cd sum-of-cubes  # replace with your chosen folder
+lake build
+lake env lean Walkthrough.lean
+```
 
 ## How long does a fair coin game last?
 

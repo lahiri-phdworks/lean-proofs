@@ -1,0 +1,89 @@
+\documentclass[11pt]{article}
+\usepackage[paperwidth=6.5in,paperheight=9in,margin=.73in,headheight=15pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{libertine,amsmath,booktabs,tikz,fancyhdr,microtype}
+\usepackage[hidelinks]{hyperref}
+\definecolor{ink}{HTML}{183654}
+\definecolor{sea}{HTML}{006A66}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{sea}PROOF 3  IN LEAN}
+\fancyhead[R]{\small\sffamily SqrtTwo}
+\fancyfoot[C]{\sffamily\thepage}
+\setlength\parindent{0pt}\setlength\parskip{6pt}
+\raggedbottom
+\newcommand{\pagehead}[2]{\clearpage\pdfbookmark[1]{#2}{page#1}{\sffamily\bfseries\color{sea}#1\par}{\LARGE\bfseries\color{ink}#2\par}}
+\newcommand{\topic}[1]{\par{\large\bfseries\color{sea}#1}\par\nobreak}
+\newcommand{\note}[1]{\par\smallskip\noindent\colorbox{sea!8}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small\strut #1\strut}}\par}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\begin{document}
+\pagehead{01 / THE QUESTION}{Why the square root of two is irrational}
+Draw a square with sides of length 1. By the Pythagorean theorem,
+its diagonal $s$ satisfies $s^2=1^2+1^2=2$. The positive value of
+$s$ is called $\sqrt{2}$.
+\begin{center}
+\begin{tikzpicture}[scale=2]
+\fill[sea!10] (0,0)--(1,0)--(1,1)--cycle;
+\draw[ink,thick] (0,0) rectangle (1,1);
+\draw[sea,very thick] (0,0)--node[above,sloped]{$s$}(1,1);
+\node[below] at (.5,0){1};\node[right] at (1,.5){1};
+\end{tikzpicture}
+\end{center}
+\topic{Can we measure it with a fraction?}
+If $s=a/b$ with whole numbers $a,b$ and $b>0$, squaring and
+multiplying by $b^2$ gives $a^2=2b^2$. Try a few close guesses.
+\begin{center}
+\begin{tabular}{cccc}\toprule
+Fraction & $a^2$ & $2b^2$ & Difference\\\midrule
+$3/2$ & 9 & 8 & $1$\\
+$7/5$ & 49 & 50 & $-1$\\
+$17/12$ & 289 & 288 & $1$\\
+$99/70$ & 9801 & 9800 & $1$\\\bottomrule
+\end{tabular}
+\end{center}
+The square of $99/70$ differs from 2 by only $1/4900$.
+Even that tiny error rules out exact equality. Testing fractions
+one by one leaves infinitely many more to check.
+
+\note{\textbf{Our Lean statement.} For every natural number $a$
+and every positive natural number $b$, $a^2\ne2b^2$.
+This integer formulation rules out every possible fraction
+for the positive square root.}
+
+\pagehead{02 / THE PROOF}{A smaller denominator every time}
+\topic{Step 1. An even square needs an even side}
+An odd number has the form $2k+1$. Its square is
+\[
+ (2k+1)^2=4k^2+4k+1=2(2k^2+2k)+1.
+\]
+It is still odd. Thus if $x^2$ is even, $x$ must be even.
+The lemma \code{square_even} uses $k=\lfloor x/2\rfloor$.
+
+\topic{Step 2. Halve both numbers}
+Suppose $a^2=2b^2$. The right side is even, so $a=2c$.
+Substitute and divide by two.
+\[
+ 4c^2=2b^2\quad\Longrightarrow\quad b^2=2c^2.
+\]
+Now $b$ must also be even. Write $b=2d$. Substitution yields
+$4d^2=2c^2$, hence $c^2=2d^2$. We have a new solution with
+$0<d<b$. The lemma \code{halve} proves all three facts.
+
+\topic{Step 3. Why that is impossible}
+If any solution existed, one would have the smallest positive
+denominator. Halving it produces an even smaller one, a contradiction.
+This argument is called infinite descent.
+
+In \code{SqrtTwo.lean}, \code{no_fraction} uses strong induction.
+For denominator $b$, Lean lets us assume that every smaller
+positive denominator has already been ruled out, for any numerator.
+The final line applies that fact to $c,d$.
+\begin{verbatim}
+exact smaller d lt c hd next
+\end{verbatim}
+Here \code{lt} proves $d<b$, \code{hd} proves $d>0$, and \code{next}
+is the impossible equation $c^2=2d^2$.
+
+\note{\textbf{Try it.} Could $b=40$ work? A solution would force
+denominators $20,10,5$ in turn. But 5 is odd, and step 2 requires
+every solution to have an even denominator.}
+\end{document}

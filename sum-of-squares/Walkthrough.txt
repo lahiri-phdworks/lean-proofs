@@ -1,0 +1,12 @@
+Stack square layers. Each new layer of side n adds n times n blocks.
+n=0 | add 0 | total 0 | formula 0/6 = 0
+n=1 | add 1 | total 1 | formula 6/6 = 1
+n=2 | add 4 | total 5 | formula 30/6 = 5
+n=3 | add 9 | total 14 | formula 84/6 = 14
+n=4 | add 16 | total 30 | formula 180/6 = 30
+n=5 | add 25 | total 55 | formula 330/6 = 55
+n=6 | add 36 | total 91 | formula 546/6 = 91
+Why multiply by 6? It lets us compare whole numbers before dividing.
+From 3 to 4, the numerator grows by 96 = 6 times 16.
+For 100 layers, the count is 338350.
+'SumOfSquares.sum_of_squares' depends on axioms: [propext, Classical.choice, Quot.sound]

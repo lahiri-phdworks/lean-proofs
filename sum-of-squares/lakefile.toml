@@ -1,0 +1,12 @@
+name = "sum-of-squares"
+version = "0.1.0"
+keywords = ["math"]
+defaultTargets = ["SumOfSquares"]
+
+[leanOptions]
+pp.unicode.fun = true # pretty-prints `fun a ↦ b`
+relaxedAutoImplicit = false
+maxSynthPendingDepth = 3
+
+[[lean_lib]]
+name = "SumOfSquares"
