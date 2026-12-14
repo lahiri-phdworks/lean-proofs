@@ -1,0 +1,97 @@
+\documentclass[11pt]{article}
+\usepackage[paperwidth=6.5in,paperheight=9in,margin=.73in,headheight=15pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{libertine,amsmath,booktabs,tikz,fancyhdr,microtype}
+\usepackage[hidelinks]{hyperref}
+\definecolor{ink}{HTML}{183654}
+\definecolor{sea}{HTML}{006A66}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{sea}PROOFS IN LEAN}
+\fancyhead[R]{\small\sffamily House Robber}
+\fancyfoot[C]{\sffamily\thepage}
+\setlength\parindent{0pt}\setlength\parskip{6pt}
+\raggedbottom
+\newcommand{\pagehead}[2]{\clearpage\pdfbookmark[1]{#2}{page#1}{\sffamily\bfseries\color{sea}#1\par}{\LARGE\bfseries\color{ink}#2\par}}
+\newcommand{\topic}[1]{\par{\large\bfseries\color{sea}#1}\par\nobreak}
+\newcommand{\note}[1]{\par\smallskip\noindent\colorbox{sea!8}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small\strut #1\strut}}\par}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\begin{document}
+\pagehead{01 / THE PUZZLE}{When is 5 worth less than 4?}
+In this puzzle a row of houses has a nonnegative score written
+on each roof. Choose any houses you like, provided no two
+chosen houses are neighbors. What is the largest possible sum?
+\begin{center}
+\begin{tikzpicture}
+\foreach \x/\v/\c in {0/4/sea,2.5/5/ink,5/4/sea}{
+\filldraw[fill=\c!10,draw=\c,thick] (\x,0) rectangle ++(2,1.4);
+\filldraw[fill=\c!20,draw=\c,thick] (\x-.12,1.4)--(\x+1,2.45)--(\x+2.12,1.4)--cycle;
+\node at (\x+1,1.78) {\large\bfseries \v};
+\fill[\c] (\x+.75,0) rectangle ++(.5,.85);}
+\end{tikzpicture}
+
+\small Take the two green houses for $4+4=8$.
+\end{center}
+Taking the largest score first gives just 5. It rules out both
+neighbors. We need to compare the consequences of a choice.
+
+\topic{Ask two questions about the remaining row}
+Let $F$ be the best total if we are free to take its first house.
+Let $B$ be the best total if that house is blocked because we
+just took its neighbor. For an empty row both scores are zero.
+
+Put a new house worth $x$ on the left. If we skip it, the old
+row is free, giving $F$. If we take it, the old row is blocked,
+giving $x+B$. If the new house itself is blocked, we must skip it.
+\[
+ \boxed{(F_{\rm new},B_{\rm new})=(\max(F,x+B),F).}
+\]
+For $[4,5,4]$, read the houses from right to left. The running
+pair goes from $(0,0)$ to $(4,0)$, then $(5,4)$ and finally
+$(8,5)$. This is the entire calculation inside \code{step}.
+
+\note{\textbf{Try it.} For $[2,7,9,3,1]$, can you score more than
+$7+3$? Write down a legal selection before turning the page.}
+
+\pagehead{02 / DYNAMIC PROGRAMMING}{How do we know 12 is best?}
+Start at the right end. Each row uses just the two results from
+the preceding row. The skip column copies the old free score.
+\begin{center}
+\begin{tabular}{@{}lcccc@{}}\toprule
+Remaining houses & Skip & Take & Free & Blocked\\\midrule
+$[\,]$ & --- & --- & 0 & 0\\
+$[1]$ & 0 & $1+0$ & 1 & 0\\
+$[3,1]$ & 1 & $3+0$ & 3 & 1\\
+$[9,3,1]$ & 3 & $9+1$ & 10 & 3\\
+$[7,9,3,1]$ & 10 & $7+3$ & 10 & 10\\
+$[2,7,9,3,1]$ & 10 & $2+10$ & \textbf{12} & 10\\\bottomrule
+\end{tabular}
+\end{center}
+Choose 2, skip 7, choose 9, skip 3 and choose 1. This gives
+$2+9+1=12$. Finding a way to get 12 proves we can score
+\emph{at least} 12. How do we rule out 13?
+
+\topic{Prove two claims together}
+Lean's \code{Feasible} describes legal choices by three rules.
+An empty row gives zero. Skipping frees the next house.
+Taking is allowed only when free and blocks the next house.
+
+The statement \code{Best} requires a legal way to get the claimed
+score and an upper bound on every legal score. The proof
+\code{both} establishes this for both starting conditions by
+induction on the list.
+
+Assume the old row has certified best scores $F$ and $B$.
+Any plan for the longer free row either skips, scoring at most
+$F$, or takes, scoring at most $x+B$. Both options can actually
+be achieved by the induction hypothesis. Choose the larger.
+For a blocked row only skipping is legal, so $F$ is exact.
+
+\begin{verbatim}
+def scores (xs : List Nat) := xs.foldr step (0, 0)
+\end{verbatim}
+Here \code{foldr} performs the right-to-left calculation. The
+theorem \code{optimal} takes the free half of the result.
+
+\note{\textbf{A tie.} In the row starting with 7, either $7+3$ or
+$9+1$ works. The best score can have several different plans.}
+\end{document}

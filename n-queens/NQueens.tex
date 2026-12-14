@@ -1,0 +1,104 @@
+\documentclass[11pt]{article}
+\usepackage[paperwidth=6.5in,paperheight=9in,margin=.73in,headheight=15pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{libertine,amsmath,booktabs,tikz,fancyhdr,microtype}
+\usepackage[hidelinks]{hyperref}
+\definecolor{ink}{HTML}{183654}
+\definecolor{sea}{HTML}{006A66}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{sea}PROOFS IN LEAN}
+\fancyhead[R]{\small\sffamily N-Queens}
+\fancyfoot[C]{\sffamily\thepage}
+\setlength\parindent{0pt}\setlength\parskip{6pt}
+\raggedbottom
+\newcommand{\pagehead}[2]{\clearpage\pdfbookmark[1]{#2}{page#1}{\sffamily\bfseries\color{sea}#1\par}{\LARGE\bfseries\color{ink}#2\par}}
+\newcommand{\topic}[1]{\par{\large\bfseries\color{sea}#1}\par\nobreak}
+\newcommand{\note}[1]{\par\smallskip\noindent\colorbox{sea!8}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small\strut #1\strut}}\par}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\begin{document}
+\pagehead{01 / THE PUZZLE}{Can four queens share a board?}
+A queen attacks along a row, a column and both diagonals.
+Place four queens on a four-by-four board so that no queen
+attacks another. Each row needs exactly one queen. Otherwise
+four queens would have to share fewer than four rows.
+\begin{center}
+\begin{tikzpicture}[scale=.82]
+\foreach \s in {0,6}{
+\begin{scope}[shift={(\s,0)}]
+\foreach \i in {0,...,3}{
+\node[above] at (\i+.5,4) {\small \i};
+\foreach \j in {0,...,3}{
+\ifodd\numexpr\i+\j\relax\fill[ink!14] (\i,\j) rectangle ++(1,1);\fi}}
+\draw[ink!55] (0,0) grid (4,4);
+\end{scope}}
+\foreach \x/\y in {1/3,3/2,0/1,2/0,8/3,6/2,9/1,7/0}{
+\fill[sea] (\x+.5,\y+.5) circle (.38);
+\node[white] at (\x+.5,\y+.5) {\bfseries Q};}
+\node at (2,-.55) {$[1,3,0,2]$};
+\node at (8,-.55) {$[2,0,3,1]$};
+\end{tikzpicture}
+
+\small Read the column numbers from the top row down.
+\end{center}
+\topic{Build from the bottom up}
+Start with the last three rows of the left board, $[3,0,2]$.
+Where can we put a new queen above them? Columns 3, 0 and
+2 are occupied. Only column 1 is free. Check its diagonals.
+\begin{center}
+\begin{tabular}{ccc}\toprule
+Rows apart & Columns apart & Attack?\\\midrule
+1 & $|1-3|=2$ & No\\
+2 & $|1-0|=1$ & No\\
+3 & $|1-2|=1$ & No\\\bottomrule
+\end{tabular}
+\end{center}
+A diagonal changes the column by one for every row traveled.
+The two distances must match for an attack. Lean's \code{safe}
+compares a new column $c$ with an old column $q$ at distance
+$d$ by ruling out $c=q$, $c+d=q$ and $q+d=c$.
+
+\note{\textbf{Try it.} Put a queen in column 1 on the bottom row
+of a three-by-three board. Is there a legal spot directly above
+or anywhere else in the next row?}
+
+\pagehead{02 / EXHAUSTIVE SEARCH}{Did we miss a solution?}
+On the three-by-three board, a bottom queen in column 1
+attacks all three squares in the next row. Starting at column 0
+leaves only column 2 above it. The last queen would need
+column 1, diagonally adjacent to 2. Starting at 2 is the mirror
+image. Lean proves the impossibility in \code{no_three}.
+
+\topic{Keep every safe continuation}
+For width $n$, \code{search n k} lists placements on $k$ rows.
+The starting list is $[\, [\,]\, ]$. It contains one placement, the
+empty board. An empty list of placements would give the
+algorithm nothing to extend.
+
+For every surviving board, \code{extend} tries columns 0 through
+$n-1$, filters out attacks and adds the new row at the front.
+The operation \code{flatMap} gathers all the children into one list.
+
+\topic{Three things to prove}
+\textbf{Soundness.} Assume each old board is valid. Its old queens
+remain safe. The new queen passes the test against every old
+one, so the whole board is valid.
+
+\textbf{Completeness.} Take any valid board with $k+1$ rows.
+Remove its first row. The remaining $k$ rows are valid, so by
+induction the search already found them. It will try the removed
+column, which must pass. This is the reverse direction of
+\code{correct}.
+
+\textbf{No repeats.} A child determines its parent by deleting
+its first row. Different parents cannot give the same child.
+Each parent tries each column once. This proves \code{unique_boards}.
+\begin{center}
+\begin{tabular}{c|rrrrrrrrr}
+$n$ & 0 & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8\\\hline
+Boards & 1 & 1 & 0 & 0 & 2 & 10 & 4 & 40 & 92
+\end{tabular}
+\end{center}
+\note{\textbf{Run it.} The walkthrough evaluates \code{solve 4} and
+counts boards through size 8. Reflections count separately,
+which is why both boards on page 1 appear.}
+\end{document}

@@ -1,0 +1,16 @@
+[(MontyHall.Door.A, true, MontyHall.Door.B, false),
+ (MontyHall.Door.A, false, MontyHall.Door.C, false),
+ (MontyHall.Door.B, true, MontyHall.Door.C, true),
+ (MontyHall.Door.B, false, MontyHall.Door.C, true),
+ (MontyHall.Door.C, true, MontyHall.Door.B, true),
+ (MontyHall.Door.C, false, MontyHall.Door.B, true)]
+4
+[(MontyHall.Door.A, true), (MontyHall.Door.C, true), (MontyHall.Door.C, false)]
+[(MontyHall.Door.A, MontyHall.Door.B, false),
+ (MontyHall.Door.B, MontyHall.Door.C, true),
+ (MontyHall.Door.C, MontyHall.Door.B, true)]
+'MontyHall.legal' depends on axioms: [propext]
+'MontyHall.switch_iff' depends on axioms: [propext]
+'MontyHall.rates' depends on axioms: [propext]
+'MontyHall.conditional' depends on axioms: [propext]
+'MontyHall.biased' depends on axioms: [propext]

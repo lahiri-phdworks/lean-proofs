@@ -1,0 +1,100 @@
+\documentclass[11pt]{article}
+\usepackage[paperwidth=6.5in,paperheight=9in,margin=.73in,headheight=15pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{libertine,amsmath,booktabs,tikz,fancyhdr,microtype}
+\usepackage[hidelinks]{hyperref}
+\definecolor{ink}{HTML}{183654}
+\definecolor{sea}{HTML}{006A66}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{sea}PROOFS IN LEAN}
+\fancyhead[R]{\small\sffamily Monty Hall}
+\fancyfoot[C]{\sffamily\thepage}
+\setlength\parindent{0pt}\setlength\parskip{6pt}
+\raggedbottom
+\newcommand{\pagehead}[2]{\clearpage\pdfbookmark[1]{#2}{page#1}{\sffamily\bfseries\color{sea}#1\par}{\LARGE\bfseries\color{ink}#2\par}}
+\newcommand{\topic}[1]{\par{\large\bfseries\color{sea}#1}\par\nobreak}
+\newcommand{\note}[1]{\par\smallskip\noindent\colorbox{sea!8}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small\strut #1\strut}}\par}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\begin{document}
+\pagehead{01 / THE CHOICE}{Would you switch doors?}
+A car is hidden uniformly at random behind one of three doors.
+The other two hide goats. You choose A. The host knows where
+the car is, always opens an unchosen goat door, and always
+offers you a switch. Suppose the host opens B.
+\begin{center}
+\begin{tikzpicture}
+\foreach \x/\d/\c/\t in {0/A/ink/Your pick,3/B/orange/Goat,6/C/sea/Switch}{
+\filldraw[fill=\c!10,draw=\c,thick] (\x,0) rectangle ++(1.8,2.3);
+\node[\c] at (\x+.9,1.4) {\LARGE\bfseries \d};
+\fill[\c] (\x+1.55,.9) circle (2pt);
+\node at (\x+.9,-.4) {\t};}
+\end{tikzpicture}
+\end{center}
+Before we use the information that B opened, compare two
+plans chosen at the start. Always stay, or always switch?
+
+\topic{Follow the car}
+\begin{center}
+\begin{tabular}{cccc}\toprule
+Car & Host opens & Stay & Switch\\\midrule
+A & B or C & Win & Lose\\
+B & C & Lose & \textcolor{sea}{Win}\\
+C & B & Lose & \textcolor{sea}{Win}\\\bottomrule
+\end{tabular}
+\end{center}
+If your first choice was wrong, there is exactly one goat outside
+your door. The host must remove it. The only other closed door
+now hides the car. If you were right, switching gives you a goat.
+\[
+ \boxed{P(\text{switch wins})=P(\text{first pick wrong})=\tfrac23.}
+\]
+In Lean, \code{switch_iff} proves this logical equivalence for
+every permitted opening. It needs no assumption about which
+goat the host prefers. The uniform prize gives the probability.
+
+\note{\textbf{Try it.} The host opened B. Could the car be behind A?
+Could it be behind C? To compare these two possibilities, we
+need to know how the host breaks a tie.}
+
+\pagehead{02 / CONDITIONAL PROBABILITY}{What did opening B tell us?}
+Imagine tossing a fair coin independently of the prize. If the
+host has a choice, heads means open B and tails means open C.
+If the host has just one legal door, ignore the coin. We still
+record it so each row has probability $1/6$.
+\begin{center}
+\begin{tabular}{cccc}\toprule
+Prize & Coin & Open & Switch wins?\\\midrule
+A & Heads & \textbf{\textcolor{sea}{B}} & No\\
+A & Tails & C & No\\
+B & Heads & C & Yes\\
+B & Tails & C & Yes\\
+C & Heads & \textbf{\textcolor{sea}{B}} & Yes\\
+C & Tails & \textbf{\textcolor{sea}{B}} & Yes\\\bottomrule
+\end{tabular}
+\end{center}
+\topic{Keep only rows that match what you saw}
+Look at the three green B entries. Two have the car behind C.
+The conditional probability of winning by switching is $2/3$.
+In \code{MontyHall.lean}, \code{givenDoor} filters the six rows.
+The theorem \code{conditional} proves the counts for any initial
+pick and any different opened door.
+
+\topic{Change one rule}
+Now the host always opens B when allowed. Keep your initial
+choice A. The heads rows alone describe this new host. If B
+opens, the prize is equally likely to be A or C. If C opens,
+the prize must be B, since otherwise the host would open B.
+
+So switching wins half the time after B opens, and every time
+after C opens. Weight those chances by how often each door opens.
+\[
+ P(\text{switch wins})=\frac23\cdot\frac12+\frac13\cdot1=\frac23.
+\]
+The theorem \code{biased} checks all those counts. The overall
+advantage survives even though the information in a particular
+opening has changed.
+
+\note{\textbf{Check.} Why count both coin outcomes when the prize
+is C? Dropping one would give C less weight than A, changing
+the assumption that each prize location is equally likely.}
+\end{document}

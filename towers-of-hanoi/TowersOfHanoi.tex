@@ -1,0 +1,96 @@
+\documentclass[11pt]{article}
+\usepackage[paperwidth=6.5in,paperheight=9in,margin=.73in,headheight=15pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{libertine,amsmath,booktabs,tikz,fancyhdr,microtype}
+\usepackage[hidelinks]{hyperref}
+\definecolor{ink}{HTML}{183654}
+\definecolor{sea}{HTML}{006A66}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{sea}PROOFS IN LEAN}
+\fancyhead[R]{\small\sffamily Towers of Hanoi}
+\fancyfoot[C]{\sffamily\thepage}
+\setlength\parindent{0pt}\setlength\parskip{6pt}
+\raggedbottom
+\newcommand{\pagehead}[2]{\clearpage\pdfbookmark[1]{#2}{page#1}{\sffamily\bfseries\color{sea}#1\par}{\LARGE\bfseries\color{ink}#2\par}}
+\newcommand{\topic}[1]{\par{\large\bfseries\color{sea}#1}\par\nobreak}
+\newcommand{\note}[1]{\par\smallskip\noindent\colorbox{sea!8}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small\strut #1\strut}}\par}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\begin{document}
+\pagehead{01 / RECURSION}{Move a tower in seven steps}
+Move three disks from A to C. Only the top disk on a peg may
+move, and a larger disk can never rest on a smaller one. Peg B
+is available for temporary storage.
+\begin{center}
+\begin{tikzpicture}[x=.85cm,y=.69cm]
+\foreach \y/\lab in {0/Start,-2.4/After 3,-4.8/After 4,-7.2/After 7}{
+\node[left] at (-1.45,\y+.55) {\small \lab};
+\foreach \x in {0,3,6}{
+\draw[ink!50,line width=2pt] (\x-1.3,\y)--(\x+1.3,\y) (\x,\y)--(\x,\y+1.65);}}
+\foreach \x/\y/\w/\c in {0/0/1.2/ink,0/.45/.9/sea,0/.9/.55/orange,
+0/-2.4/1.2/ink,3/-2.4/.9/sea,3/-1.95/.55/orange,
+6/-4.8/1.2/ink,3/-4.8/.9/sea,3/-4.35/.55/orange,
+6/-7.2/1.2/ink,6/-6.75/.9/sea,6/-6.3/.55/orange}{
+\fill[\c,rounded corners=2pt] (\x-\w,\y+.03) rectangle (\x+\w,\y+.43);}
+\foreach \x/\p in {0/A,3/B,6/C} \node at (\x,2) {\p};
+\end{tikzpicture}
+\end{center}
+\topic{Hide the largest disk for a moment}
+Move the top two disks to B. This takes three moves, A to C,
+A to B and C to B. Move the largest from A to C. Finish by
+moving the two smaller ones from B to C in three more moves.
+
+For $n+1$ disks the same plan solves two puzzles of size $n$.
+If $T(n)$ counts our moves then $T(0)=0$ and
+\[
+ T(n+1)=2T(n)+1,\qquad T(n+1)+1=2(T(n)+1).
+\]
+So $T(n)+1$ starts at 1 and doubles each time. Lean's
+\code{count} proves $T(n)+1=2^n$. The lemma \code{lift} lets
+us replay a small solution while a larger disk stays put.
+The theorem \code{correct} joins the three legal stages.
+
+\note{\textbf{Try it.} Four disks take $2\cdot7+1=15$ moves by
+this plan. Could a clever detour finish in 14?}
+
+\pagehead{02 / OPTIMALITY}{Why no shortcut can work}
+Give each position a score relative to the target peg. We will
+prove that one legal move can lower it by at most one. A score
+of 15 would then require at least 15 moves to reach zero.
+
+\topic{Define the score one disk at a time}
+Lean stores each disk's peg, largest first. For example $[C,B,B]$
+is the picture after move 4. The empty list scores zero. Look at
+the largest disk, with $m$ smaller disks below it in the list.
+
+If it is already on the target, ignore it and score the remaining
+list toward the same target. Otherwise add $2^m$ and score the
+smaller disks toward the spare peg. For three disks on A with
+target C, this gives $4+2+1=7$. A complete tower of $m$ disks
+scores zero at home and $2^m-1$ toward either other peg.
+
+\topic{Test every kind of legal move}
+If a smaller disk moves, the largest disk contributes the same
+amount before and after. The smaller puzzle has the same
+target as before, so induction gives the one-point bound.
+
+If the largest moves from A to C, all $m$ smaller disks must
+be on B. Write $K=2^m$. The following table works for any
+move of the largest disk by renaming the pegs.
+\begin{center}
+\begin{tabular}{ccc}\toprule
+Target & Before & After\\\midrule
+C & $K+0$ & $K-1$\\
+A & $K-1$ & $K+0$\\
+B & $K+(K-1)$ & $K+(K-1)$\\\bottomrule
+\end{tabular}
+\end{center}
+Only the first row decreases, by exactly one. This completes
+\code{drop_one}. The lemma \code{bound} adds that inequality
+along an arbitrary legal sequence. A full tower starts at
+$2^n-1$ and ends at zero, so every solution needs at least
+$2^n-1$ moves. Page 1 achieves that bound.
+
+\note{\textbf{Answer.} Four disks cannot finish in 14 moves.
+The theorem \code{optimal} compares our plan with every legal
+sequence, including ones that move the largest disk repeatedly.}
+\end{document}
