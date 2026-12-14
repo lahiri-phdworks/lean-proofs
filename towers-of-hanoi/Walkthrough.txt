@@ -1,4 +1,3 @@
-Build completed successfully (4 jobs).
 [(TowersOfHanoi.Peg.A, TowersOfHanoi.Peg.C),
  (TowersOfHanoi.Peg.A, TowersOfHanoi.Peg.B),
  (TowersOfHanoi.Peg.C, TowersOfHanoi.Peg.B),

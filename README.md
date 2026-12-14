@@ -6,7 +6,7 @@ The 44-page handbook includes a [visual guide](LeanHandbook.pdf#page=2), worked 
 
 Run the exercises from this directory with `lean +leanprover/lean4:v4.36.0 LeanPractice.lean`. Rebuild the handbook with `latexmk -xelatex -bibtex LeanHandbook.tex`.
 
-This repository contains ten independent Lean 4 projects. Each has its own
+This repository contains fourteen independent Lean 4 projects. Each has its own
 compiler version and Lake configuration. Run commands inside the project
 you want to study.
 
@@ -21,6 +21,10 @@ you want to study.
 | [Infinite primes](infinite-primes/) | 4.36.0 | [Primes and arbitrarily long gaps (PDF)](infinite-primes/InfinitePrimes.pdf) · [Lean](infinite-primes/InfinitePrimes.lean) |
 | [Missing corners](missing-corners/) | 4.36.0 | [Domino tilings (PDF)](missing-corners/MissingCorners.pdf) · [Lean](missing-corners/MissingCorners.lean) |
 | [Two squares](two-squares/) | 4.36.0 | [Remainders and descent (PDF)](two-squares/TwoSquares.pdf) · [Lean](two-squares/TwoSquares.lean) |
+| [N-Queens](n-queens/) | 4.36.0 | [Searching without duplicates (PDF)](n-queens/NQueens.pdf) · [Lean](n-queens/NQueens.lean) |
+| [House Robber](house-robber/) | 4.36.0 | [Dynamic programming (PDF)](house-robber/HouseRobber.pdf) · [Lean](house-robber/HouseRobber.lean) |
+| [Towers of Hanoi](towers-of-hanoi/) | 4.36.0 | [Minimum moves (PDF)](towers-of-hanoi/TowersOfHanoi.pdf) · [Lean](towers-of-hanoi/TowersOfHanoi.lean) |
+| [Monty Hall](monty-hall/) | 4.36.0 | [Conditional probability (PDF)](monty-hall/MontyHall.pdf) · [Lean](monty-hall/MontyHall.lean) |
 | [Riemann hypothesis](riemann-hypothesis/) | 4.37.0-rc1 | [Illustrated introduction](riemann-hypothesis/RiemannHypothesis.pdf) · [Reading guide (PDF)](riemann-hypothesis/LeanProofGuide.pdf) · [LaTeX source](riemann-hypothesis/LeanProofGuide.tex) |
 
 ## Five short proofs to start with
@@ -45,9 +49,18 @@ lake env lean Walkthrough.lean
 * **Infinite primes.** Use a factorial to find a prime beyond any bound, then use the same factorial to construct long stretches without primes. Run `lake exe cache get` in `infinite-primes` before building.
 * **Missing corners.** Prove that removing two squares from a chessboard leaves a tileable board exactly when the holes have opposite colors.
 
+## Four puzzles with executable proofs
+
+1. **Monty Hall.** Count the six equally likely outcomes, then change how the host breaks ties. Compare the overall chance of winning with the chance after a particular door opens.
+2. **House Robber.** Find the largest total from nonadjacent houses in a row. Prove that a legal choice achieves it and every legal choice scores at most that much.
+3. **N-Queens.** Enumerate every legal board exactly once. The walkthrough checks the count of 92 for eight queens, counting reflections and rotations separately.
+4. **Towers of Hanoi.** Generate a legal transfer between distinct pegs and prove that every solution needs at least $2^n-1$ moves.
+
+All four use Lean alone. Run the same Lake commands as for the short proofs above.
+
 ## Automated verification
 
-[Verify Lean proofs](.github/workflows/lean.yml) runs on pushes, pull requests and manual dispatch. Each of the nine smaller projects builds with warnings treated as errors and runs its walkthrough. A separate job checks the handbook exercises. Each job checks the declarations listed by `#print axioms` and rejects unexpected axioms such as `sorryAx`. Reproduce a job from the repository root with `bash .github/check-lean.sh missing-corners` or `bash .github/check-lean.sh practice`.
+[Verify Lean proofs](.github/workflows/lean.yml) runs on pushes, pull requests and manual dispatch. Each of the thirteen smaller projects builds with warnings treated as errors and runs its walkthrough. A separate job checks the handbook exercises. Each job checks the declarations listed by `#print axioms` and rejects unexpected axioms such as `sorryAx`. Reproduce a job from the repository root with `bash .github/check-lean.sh missing-corners` or `bash .github/check-lean.sh practice`.
 
 For the large Riemann build, choose **Actions → Verify Lean proofs → Run workflow** and select the Riemann option. This job fetches Mathlib and Tau Ceti dependencies, builds the local sources needed by `Main`, and checks the five exported theorems for unexpected axioms, including `sorryAx`. The full build can exceed the default runner’s disk space or six-hour timeout. Set the repository variable `RIEMANN_RUNNER` to a larger Linux runner label if available.
 
