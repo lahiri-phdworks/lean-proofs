@@ -45,8 +45,9 @@ theorem correct (n : Nat) (p q : Peg) (diff : p ≠ q) :
   induction n generalizing p q with
   | zero => exact .done []
   | succ n ih =>
-    have left : p ≠ spare p q := by cases p <;> cases q <;> decide +revert
-    have right : spare p q ≠ q := by cases p <;> cases q <;> decide +revert
+    have left : p ≠ spare p q := by cases p <;> cases q <;> first | contradiction | decide
+    have right : spare p q ≠ q := by cases p <;> cases q <;> first | contradiction | decide
+    unfold tower
     rw [solve, List.replicate_succ, List.replicate_succ]
     exact join (lift p (ih _ _ left)) (.next (.largest n diff) (lift q (ih _ _ right)))
 
@@ -74,9 +75,70 @@ theorem away (n : Nat) (p q : Peg) (h : p ≠ q) : cost (tower n p) q + 1 = 2^n 
   induction n generalizing q with
   | zero => rfl
   | succ n ih =>
-    have diff : p ≠ spare p q := by cases p <;> cases q <;> decide +revert
+    have diff : p ≠ spare p q := by cases p <;> cases q <;> first | contradiction | decide
     have prev := ih _ diff
+    unfold tower at prev ⊢
     rw [List.replicate_succ, cost, if_neg h, List.length_replicate, Nat.pow_succ]
     omega
+
+theorem size {xs ys m} (h : Legal xs m ys) : xs.length = ys.length := by
+  induction h with
+  | largest => rfl
+  | smaller _ _ ih => simp [ih]
+
+theorem drop_one {xs ys m} (h : Legal xs m ys) (t : Peg) :
+    cost xs t ≤ cost ys t + 1 := by
+  induction h generalizing t with
+  | smaller p edge ih =>
+    rw [cost, cost, size edge]
+    split
+    · exact ih t
+    · have := ih (spare p t)
+      omega
+  | @largest p q n diff =>
+    have dp : spare p q ≠ p := by cases p <;> cases q <;> first | contradiction | decide
+    have dq : spare p q ≠ q := by cases p <;> cases q <;> first | contradiction | decide
+    have rev : spare q p = spare p q := by cases p <;> cases q <;> rfl
+    have len : (tower n (spare p q)).length = n := List.length_replicate
+    rw [cost, cost, len]
+    by_cases a : p = t
+    · subst t
+      rw [if_pos rfl, if_neg (Ne.symm diff), rev, home]
+      have := away n _ _ dp
+      omega
+    by_cases b : q = t
+    · subst t
+      rw [if_neg diff, if_pos rfl, home]
+      have := away n _ _ dq
+      omega
+    · have other : spare p q = t := by
+        cases p <;> cases q <;> cases t <;> first | contradiction | rfl
+      have ap : spare p q ≠ spare p t := by
+        rw [other]
+        cases p <;> cases t <;> first | contradiction | decide
+      have aq : spare p q ≠ spare q t := by
+        rw [other]
+        cases q <;> cases t <;> first | contradiction | decide
+      rw [if_neg a, if_neg b]
+      have u := away n _ _ ap
+      have v := away n _ _ aq
+      omega
+
+theorem bound {xs ys ms} (h : Plays xs ms ys) (t : Peg) :
+    cost xs t ≤ cost ys t + ms.length := by
+  induction h with
+  | done => exact Nat.le_refl _
+  | next edge _ ih =>
+    have := drop_one edge t
+    rw [List.length_cons]
+    omega
+
+theorem optimal (n : Nat) (p q : Peg) (diff : p ≠ q) (ms : List Move)
+    (h : Plays (tower n p) ms (tower n q)) : (solve n p q).length ≤ ms.length := by
+  have lower := bound h q
+  rw [home] at lower
+  have start := away n p q diff
+  have total := count n p q
+  omega
 
 end TowersOfHanoi
