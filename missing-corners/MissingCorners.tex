@@ -1,0 +1,100 @@
+\documentclass[11pt]{article}
+\usepackage[paperwidth=6.5in,paperheight=9in,margin=.73in,headheight=15pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{libertine,amsmath,booktabs,tikz,fancyhdr,microtype}
+\usepackage[hidelinks]{hyperref}
+\definecolor{ink}{HTML}{183654}
+\definecolor{sea}{HTML}{006A66}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{sea}PROOFS IN LEAN}
+\fancyhead[R]{\small\sffamily MissingCorners}
+\fancyfoot[C]{\sffamily\thepage}
+\setlength\parindent{0pt}\setlength\parskip{6pt}
+\raggedbottom
+\newcommand{\pagehead}[2]{\clearpage\pdfbookmark[1]{#2}{page#1}{\sffamily\bfseries\color{sea}#1\par}{\LARGE\bfseries\color{ink}#2\par}}
+\newcommand{\topic}[1]{\par{\large\bfseries\color{sea}#1}\par\nobreak}
+\newcommand{\note}[1]{\par\smallskip\noindent\colorbox{sea!8}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small\strut #1\strut}}\par}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\begin{document}
+\newcommand{\boardgrid}{
+\foreach \i in {0,...,7} \foreach \j in {0,...,7}{
+\ifodd\numexpr\i+\j\relax\else
+\fill[ink!24] (\i,\j) rectangle ++(1,1);\fi}
+\draw[ink!45] (0,0) grid (8,8);}
+\pagehead{01 / AN INVARIANT}{Can 31 dominoes cover this board?}
+Cut two opposite corners off an ordinary chessboard. There
+are $64-2=62$ squares left. A domino covers two squares
+sharing an edge. We have exactly enough pieces by area.
+\begin{center}
+\begin{tikzpicture}[scale=.54]
+\boardgrid
+\foreach \i in {0,7}{
+\fill[orange!30] (\i,\i) rectangle ++(1,1);
+\node at (\i+.5,\i+.5) {$\times$};}
+\draw[sea,very thick,rounded corners] (2.05,3.05) rectangle (3.95,3.95)
+(5.05,4.05) rectangle (5.95,5.95);
+\end{tikzpicture}
+
+\small Both sample tiles cover one dark and one light square.
+\end{center}
+\topic{Count something that cannot change}
+Moving one step horizontally or vertically flips the color.
+Whatever choices we make, each tile removes one square of
+each color. The difference between the two counts stays fixed.
+Such a quantity is called an \textbf{invariant}.
+
+We started with 32 dark squares and 32 light ones. The two
+missing corners were both dark. The difference is now
+$32-30=2$. A finished board would have $0-0=0$ squares
+left over. So no arrangement can work.
+
+\topic{How do we check every arrangement?}
+In Lean, \code{Paired} describes a list of adjacent pairs.
+The lemma \code{balanced} proves by induction that twice the
+dark count equals the length of any such list. Reordering
+preserves both counts, so \code{impossible} would require
+$2\cdot30=62$. This rules out every ordering at once.
+
+\note{\textbf{Try it.} Remove one dark and one light square instead.
+The counts agree. How could you actually place the dominoes?}
+
+\pagehead{02 / THE CONVERSE}{A single loop solves every case}
+Trace the green route through the seven rightmost columns.
+Return along the left edge. Each square occurs once, and even
+the final step back to the start joins neighboring squares.
+\begin{center}
+\begin{tikzpicture}[scale=.54]
+\boardgrid
+\draw[sea,very thick,rounded corners=3pt]
+(.5,.5)--(7.5,.5)--(7.5,1.5)--(1.5,1.5)--(1.5,2.5)--(7.5,2.5)
+--(7.5,3.5)--(1.5,3.5)--(1.5,4.5)--(7.5,4.5)--(7.5,5.5)
+--(1.5,5.5)--(1.5,6.5)--(7.5,6.5)--(7.5,7.5)--(.5,7.5)--cycle;
+\foreach \x/\y in {1/0,3/1}{
+\fill[orange!45] (\x,\y) rectangle ++(1,1);
+\node at (\x+.5,\y+.5) {$\times$};}
+\end{tikzpicture}
+
+\small The two cuts leave paths of 10 and 52 squares.
+\end{center}
+\topic{Why both lengths are even}
+Going from dark to light takes an odd number of steps because
+each step flips color. A trip of 11 steps has only 10 squares
+strictly between its endpoints. In general, subtracting 1 from
+an odd number gives an even number. The other path has
+$62-10=52$ squares in the picture, or $62-d$ if the first has $d$.
+
+Pair the first two squares along each path, then the next two,
+and continue. Each pair shares an edge and no square is left.
+If the holes were neighbors, one path is empty and the other
+has all 62 squares. The rule still works.
+
+\topic{What Lean proves}
+\code{covers} checks the loop against all 64 coordinates.
+\code{step} checks adjacency, including the return. \code{restore}
+puts both holes back and recovers one complete lap.
+\code{classification} proves both directions for any starting
+position and any gap from 0 to 62.
+
+\note{\textbf{Conclusion.} An eight-by-eight board with two squares
+removed can be tiled exactly when the holes have opposite colors.}
+\end{document}

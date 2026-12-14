@@ -1,0 +1,95 @@
+\documentclass[11pt]{article}
+\usepackage[paperwidth=6.5in,paperheight=9in,margin=.73in,headheight=15pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{libertine,amsmath,booktabs,tikz,fancyhdr,microtype}
+\usepackage[hidelinks]{hyperref}
+\definecolor{ink}{HTML}{183654}
+\definecolor{sea}{HTML}{006A66}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{sea}PROOFS IN LEAN}
+\fancyhead[R]{\small\sffamily InfinitePrimes}
+\fancyfoot[C]{\sffamily\thepage}
+\setlength\parindent{0pt}\setlength\parskip{6pt}
+\raggedbottom
+\newcommand{\pagehead}[2]{\clearpage\pdfbookmark[1]{#2}{page#1}{\sffamily\bfseries\color{sea}#1\par}{\LARGE\bfseries\color{ink}#2\par}}
+\newcommand{\topic}[1]{\par{\large\bfseries\color{sea}#1}\par\nobreak}
+\newcommand{\note}[1]{\par\smallskip\noindent\colorbox{sea!8}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small\strut #1\strut}}\par}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\begin{document}
+\pagehead{01 / A PRIME BEYOND ANY BOUND}{Can we run out of primes?}
+Suppose you have a list of every prime up to 5. You have 2, 3
+and 5. Can you force a new prime to appear without checking
+6, 7, 8 and so on?
+
+\topic{Build a number with a stubborn remainder}
+Write $5!$ for the product $1\cdot2\cdot3\cdot4\cdot5=120$.
+Every number from 2 to 5 divides it. Now add just one.
+\begin{center}
+\begin{tikzpicture}
+\foreach \d/\q/\y in {2/60/3,3/40/2,4/30/1,5/24/0}{
+\fill[sea!16] (0,\y) rectangle (6,\y+.68);
+\node at (3,\y+.34) {$\q$ groups of $\d$};
+\fill[orange!35] (6.1,\y) rectangle (6.78,\y+.68);
+\node at (6.44,\y+.34) {$1$};}
+\end{tikzpicture}
+
+\small Each row accounts for the same 121 objects.
+\end{center}
+Here is the surprise. $121$ itself is composite! It equals $11^2$.
+But its prime factor 11 is larger than 5. That is all we need.
+
+\topic{Replace 5 by any natural number}
+Take the smallest prime factor $p$ of $n!+1$. Such a factor
+exists because $n!+1\ge2$. Suppose $p\le n$. Then $p$ divides
+both $n!$ and $n!+1$, so it divides their difference, 1.
+No prime divides 1. Therefore $p>n$.
+
+In \code{beyond}, Lean calls the smallest factor \code{minFac}.
+For every natural number $n$ we have found a prime above it. This
+rules out a largest prime. A finite nonempty list would have a
+largest member, so there must be infinitely many primes.
+
+\note{\textbf{Try it.} Use $n=4$. Is the new prime the very next
+prime every time? Compare your answer with the case $n=5$.}
+
+\pagehead{02 / THE REVERSAL}{How long can primes disappear?}
+For $n=4$ we get $25=5^2$. For $n=5$ we found 11, skipping
+7. The method promises a larger prime, with no guarantee about
+how close it is. Can we deliberately make a long stretch of
+numbers that contains no primes at all?
+
+\topic{Keep the factorial and change the offsets}
+Start at $5!+2$. The extra 2 is now a help. Since 2 divides
+both 120 and 2, it divides 122. Repeat with the next offsets.
+\begin{center}
+\begin{tabular}{ccc}\toprule
+Number & Factorization & Witness\\\midrule
+$120+2$ & $2\cdot61$ & 2\\
+$120+3$ & $3\cdot41$ & 3\\
+$120+4$ & $4\cdot31$ & 4\\
+$120+5$ & $5\cdot25$ & 5\\\bottomrule
+\end{tabular}
+\end{center}
+We have four consecutive composite numbers. Notice that the
+witness 4 is itself composite. Any proper divisor above 1 works.
+
+\topic{Ask for a million, or any length at all}
+For length $L$ set $F=(L+1)!$. The block runs from $F+2$
+through $F+L+1$. If $0\le i<L$, write $d=i+2$. Then
+\[
+ 2\le d\le L+1,\qquad d\mid F,\qquad d\mid F+d.
+\]
+Since $F>0$, we have $1<d<F+d$. This proves compositeness
+for every position in the block. In Lean, \code{gap} finishes with
+\begin{verbatim}
+rcases (Nat.dvd_prime prime).mp divides with
+  one | whole <;> omega
+\end{verbatim}
+If the number were prime, its divisor would equal 1 or the
+whole number. The two strict inequalities rule out both cases.
+The tactic \code{omega} checks that arithmetic.
+
+\note{\textbf{Challenge.} Find five consecutive composites by this
+method. Use $6!=720$. The block is 722 through 726, with
+divisors 2 through 6 respectively.}
+\end{document}

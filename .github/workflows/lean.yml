@@ -1,0 +1,70 @@
+name: Verify Lean proofs
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      riemann:
+        description: Also build the large Riemann proof from source
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Lean / ${{ matrix.project }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        project:
+          - practice
+          - sum-of-cubes
+          - sum-of-squares
+          - fibonacci-identity
+          - irrationality-of-sqrt-two
+          - triangle-inequality
+          - init-project
+          - infinite-primes
+          - missing-corners
+          - two-squares
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Elan
+        run: |
+          curl -fsSL --retry 3 https://elan.lean-lang.org/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Fetch Mathlib dependencies
+        if: matrix.project == 'init-project' || matrix.project == 'triangle-inequality' || matrix.project == 'infinite-primes'
+        working-directory: ${{ matrix.project }}
+        run: lake exe cache get
+      - name: Build and check examples
+        run: bash .github/check-lean.sh "${{ matrix.project }}"
+
+  riemann:
+    if: github.event_name == 'workflow_dispatch' && inputs.riemann
+    runs-on: ${{ vars.RIEMANN_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Elan
+        run: |
+          curl -fsSL --retry 3 https://elan.lean-lang.org/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Fetch only dependency caches
+        working-directory: riemann-hypothesis
+        run: |
+          lake exe mathlib/cache get
+          LAKE_CACHE_DIR="$PWD/.lake/cache" python3 -I scripts/tauceti-cache-get.py
+      - name: Build Main and check the five exported theorems
+        run: bash .github/check-lean.sh riemann-hypothesis

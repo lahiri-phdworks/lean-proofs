@@ -1,0 +1,103 @@
+\documentclass[11pt]{article}
+\usepackage[paperwidth=6.5in,paperheight=9in,margin=.73in,headheight=15pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{libertine,amsmath,booktabs,tikz,fancyhdr,microtype}
+\usepackage[hidelinks]{hyperref}
+\definecolor{ink}{HTML}{183654}
+\definecolor{sea}{HTML}{006A66}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{sea}PROOFS IN LEAN}
+\fancyhead[R]{\small\sffamily TwoSquares}
+\fancyfoot[C]{\sffamily\thepage}
+\setlength\parindent{0pt}\setlength\parskip{6pt}
+\raggedbottom
+\newcommand{\pagehead}[2]{\clearpage\pdfbookmark[1]{#2}{page#1}{\sffamily\bfseries\color{sea}#1\par}{\LARGE\bfseries\color{ink}#2\par}}
+\newcommand{\topic}[1]{\par{\large\bfseries\color{sea}#1}\par\nobreak}
+\newcommand{\note}[1]{\par\smallskip\noindent\colorbox{sea!8}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small\strut #1\strut}}\par}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\begin{document}
+\pagehead{01 / REMAINDERS}{Can two squares make 2027?}
+The number 2025 is $45^2$. Add $1^2$ and we get 2026.
+Adding another 1 would take us to 2027, but then we would
+have used three squares. Could a different pair work?
+
+\topic{Look at the leftovers}
+Divide a square number by 4. We can see what remains by
+packing its dots into groups of four.
+\begin{center}
+\begin{tikzpicture}[scale=.46]
+\foreach \n/\x in {4/0,5/7}{
+\begin{scope}[shift={(\x,0)}]
+\foreach \i in {0,2} \foreach \j in {0,2}
+\fill[sea!20,rounded corners] (\i+.06,\j+.06) rectangle (\i+1.94,\j+1.94);
+\ifnum\n=5
+\fill[ink!18] (0,4) rectangle (4,5) (4,0) rectangle (5,4);
+\fill[orange!45] (4,4) rectangle (5,5);
+\fi
+\foreach \i in {1,...,\n} \foreach \j in {1,...,\n}
+\fill[ink] (\i-.5,\j-.5) circle (2pt);
+\node at (2.3,-.9) {$\n^2$};
+\end{scope}}
+\end{tikzpicture}
+
+\small The two blue strips each hold four dots. One orange dot remains.
+\end{center}
+Every even number is $2a$. Every odd number is $2a+1$.
+Squaring gives the general reason behind the picture.
+\[
+ (2a)^2=4a^2,\qquad (2a+1)^2=4(a^2+a)+1.
+\]
+So a square leaves 0 or 1. Two squares can leave $0+0=0$,
+$0+1=1$ or $1+1=2$. The missing remainder is 3.
+Since $2027=4\cdot506+3$, the search is over.
+
+\topic{How Lean sees the pattern}
+In \code{square_remainder}, Lean considers the four possible
+values of \texttt{x \% 4}. Squaring $0,1,2,3$ gives $0,1,4,9$.
+Reducing again gives $0,1,0,1$. The theorem \code{impossible}
+uses these choices for both inputs to exclude every $4k+3$.
+
+\note{\textbf{Try it.} What happens with 448? Its remainder is zero.
+Does passing this test guarantee that a pair exists?}
+
+\pagehead{02 / DESCENT}{Shrink the problem until it breaks}
+Suppose $x^2+y^2=448$. Since the sum leaves 0 on division by
+4, the only possible pair of remainders is $(0,0)$. Both numbers
+$x$ and $y$ must therefore be even. Write $x=2u$ and $y=2v$.
+\[
+ 4u^2+4v^2=448\qquad\Longrightarrow\qquad u^2+v^2=112.
+\]
+We have a smaller example of exactly the same problem.
+\begin{center}
+\begin{tikzpicture}
+\foreach \x/\n in {0/448,2.3/112,4.6/28,6.9/7}
+\node[draw=sea,rounded corners,minimum width=1.1cm,minimum height=.8cm] at (\x,0) {$\n$};
+\foreach \x in {0,2.3,4.6}
+\draw[->] (\x+.56,0)--node[above] {$\div4$} (\x+1.72,0);
+\end{tikzpicture}
+\end{center}
+Every arrow says that a solution on the left forces one on the
+right. But $7=4\cdot1+3$ is impossible. Working backwards,
+28, 112 and 448 are all impossible too.
+
+\topic{Prove the entire family at once}
+For natural numbers $r,k,x,y$, the result is
+\[
+ \boxed{x^2+y^2\ne4^r(4k+3).}
+\]
+At $r=0$ this is page 1. Assume the claim for $r$. A solution
+for $r+1$ would give two even inputs. Halve both and divide
+the equation by 4. This gives the very solution forbidden by
+the assumption for $r$.
+
+The key line in \code{descent} is
+\begin{verbatim}
+induction r generalizing x y with
+\end{verbatim}
+Why keep $x,y$ general? Our next pair is $x/2,y/2$. We need
+an induction hypothesis that works for that smaller pair too.
+
+\note{\textbf{A limit of the test.} The number 6 escapes both tests.
+Yet the only squares up to 6 are 0, 1 and 4, and no two sum
+to 6. We have proved a way to rule numbers out.}
+\end{document}

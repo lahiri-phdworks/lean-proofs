@@ -2,11 +2,11 @@
 
 **[Learning Lean through Seven Proofs](LeanHandbook.pdf)** · [ACM Small LaTeX source](LeanHandbook.tex) · [BibTeX references](LeanHandbook.bib) · [Runnable exercises](LeanPractice.lean)
 
-The 44-page handbook includes a [visual guide](LeanHandbook.pdf#page=2), worked examples from all seven projects, and 19 references.
+The 44-page handbook includes a [visual guide](LeanHandbook.pdf#page=2), worked examples from the original seven projects, and 19 references.
 
 Run the exercises from this directory with `lean +leanprover/lean4:v4.36.0 LeanPractice.lean`. Rebuild the handbook with `latexmk -xelatex -bibtex LeanHandbook.tex`.
 
-This repository contains seven independent Lean 4 projects. Each has its own
+This repository contains ten independent Lean 4 projects. Each has its own
 compiler version and Lake configuration. Run commands inside the project
 you want to study.
 
@@ -18,7 +18,10 @@ you want to study.
 | [Sum of squares](sum-of-squares/) | 4.36.0 | [Square layers (PDF)](sum-of-squares/SumOfSquares.pdf) · [Worked examples](sum-of-squares/Walkthrough.txt) |
 | [Triangle inequality](triangle-inequality/) | 4.36.0 | [Direct routes (PDF)](triangle-inequality/TriangleInequality.pdf) · [Worked examples](triangle-inequality/Walkthrough.txt) |
 | [Probability and random walks](init-project/) | 4.36.0 | [Gambler's ruin (PDF)](init-project/GamblersRuin.pdf) · [Printed calculations](init-project/Walkthrough.txt) |
-| [Riemann hypothesis](riemann-hypothesis/) | 4.37.0-rc1 | [Reading guide (PDF)](riemann-hypothesis/LeanProofGuide.pdf) · [LaTeX source](riemann-hypothesis/LeanProofGuide.tex) |
+| [Infinite primes](infinite-primes/) | 4.36.0 | [Primes and arbitrarily long gaps (PDF)](infinite-primes/InfinitePrimes.pdf) · [Lean](infinite-primes/InfinitePrimes.lean) |
+| [Missing corners](missing-corners/) | 4.36.0 | [Domino tilings (PDF)](missing-corners/MissingCorners.pdf) · [Lean](missing-corners/MissingCorners.lean) |
+| [Two squares](two-squares/) | 4.36.0 | [Remainders and descent (PDF)](two-squares/TwoSquares.pdf) · [Lean](two-squares/TwoSquares.lean) |
+| [Riemann hypothesis](riemann-hypothesis/) | 4.37.0-rc1 | [Illustrated introduction](riemann-hypothesis/RiemannHypothesis.pdf) · [Reading guide (PDF)](riemann-hypothesis/LeanProofGuide.pdf) · [LaTeX source](riemann-hypothesis/LeanProofGuide.tex) |
 
 ## Five short proofs to start with
 
@@ -35,6 +38,18 @@ cd sum-of-cubes  # replace with your chosen folder
 lake build
 lake env lean Walkthrough.lean
 ```
+
+## Three harder problems
+
+* **Two squares.** A remainder test rules out 2027. Use descent to rule out 448 even though it passes that test.
+* **Infinite primes.** Use a factorial to find a prime beyond any bound, then use the same factorial to construct long stretches without primes. Run `lake exe cache get` in `infinite-primes` before building.
+* **Missing corners.** Prove that removing two squares from a chessboard leaves a tileable board exactly when the holes have opposite colors.
+
+## Automated verification
+
+[Verify Lean proofs](.github/workflows/lean.yml) runs on pushes, pull requests and manual dispatch. Each of the nine smaller projects builds with warnings treated as errors and runs its walkthrough. A separate job checks the handbook exercises. Each job checks the declarations listed by `#print axioms` and rejects unexpected axioms such as `sorryAx`. Reproduce a job from the repository root with `bash .github/check-lean.sh missing-corners` or `bash .github/check-lean.sh practice`.
+
+For the large Riemann build, choose **Actions → Verify Lean proofs → Run workflow** and select the Riemann option. This job fetches Mathlib and Tau Ceti dependencies, builds the local sources needed by `Main`, and checks the five exported theorems for unexpected axioms, including `sorryAx`. The full build can exceed the default runner’s disk space or six-hour timeout. Set the repository variable `RIEMANN_RUNNER` to a larger Linux runner label if available.
 
 ## How long does a fair coin game last?
 

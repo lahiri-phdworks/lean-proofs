@@ -2,3 +2,6 @@
 30
 32
 'MissingCorners.impossible' depends on axioms: [propext, Classical.choice, Quot.sound]
+[(0, 2), (0, 3), (0, 4), (0, 5)]
+'MissingCorners.covers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MissingCorners.classification' depends on axioms: [propext, Classical.choice, Quot.sound]
