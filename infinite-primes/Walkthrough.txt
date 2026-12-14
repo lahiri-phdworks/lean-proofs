@@ -1,0 +1,5 @@
+5
+11
+InfinitePrimes.beyond (n : ℕ) : ∃ p, Nat.Prime p ∧ n < p
+'InfinitePrimes.beyond' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InfinitePrimes.gap' depends on axioms: [propext, Quot.sound]
