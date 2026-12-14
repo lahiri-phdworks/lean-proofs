@@ -1,0 +1,298 @@
+\documentclass[11pt]{article}
+\usepackage[paperwidth=6.5in,paperheight=9in,margin=.73in,headheight=15pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{libertine,amsmath,booktabs,tikz,fancyhdr,microtype}
+\usepackage[hidelinks]{hyperref}
+\definecolor{ink}{HTML}{183654}
+\definecolor{sea}{HTML}{006A66}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{sea}PROOFS IN LEAN}
+\fancyhead[R]{\small\sffamily Riemann Hypothesis}
+\fancyfoot[C]{\sffamily\thepage}
+\setlength\parindent{0pt}\setlength\parskip{6pt}
+\raggedbottom
+\newcommand{\pagehead}[2]{\clearpage\pdfbookmark[1]{#2}{page#1}{\sffamily\bfseries\color{sea}#1\par}{\LARGE\bfseries\color{ink}#2\par}}
+\newcommand{\topic}[1]{\par{\large\bfseries\color{sea}#1}\par\nobreak}
+\newcommand{\note}[1]{\par\smallskip\noindent\colorbox{sea!8}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small\strut #1\strut}}\par}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\begin{document}
+
+\pagehead{01 / THE QUESTION}{Where can a zero hide?}
+Put 3 into $f(x)=x^2-9$. Out comes $3^2-9=0$. We call 3 a
+\textbf{zero} of $f$. There is another one, since $(-3)^2=9$ too.
+
+Riemann's question concerns a different function, written $\zeta$
+(pronounced zay-ta). Its inputs can be points on a plane. Write
+$s=a+bi$, where $i^2=-1$. To plot $s$, move $a$ units across and
+$b$ units up. The horizontal coordinate $a$ is the \textbf{real part}.
+\begin{center}
+\begin{tikzpicture}[x=6cm,y=.64cm]
+\fill[sea!7] (0,0) rectangle (1,4.4);
+\draw[->] (-.15,0)--(1.2,0) node[right] {$a$};
+\draw[->] (0,-.3)--(0,4.7) node[above] {$b$};
+\draw[ink] (1,0)--(1,4.4);
+\draw[sea,very thick] (.5,0)--(.5,4.4);
+\foreach \x in {0,0.5,1} \node[below] at (\x,0) {$\x$};
+\draw[dashed] (0,3) node[left] {$3$}--(.8,3)--(.8,0) node[below] {$0.8$};
+\fill[orange!90!black] (.8,3) circle (2.5pt) node[above] {$0.8+3i$};
+\node[sea,left] at (.5,1.4) {middle line};
+\end{tikzpicture}
+
+\small The dot is a practice input. We have made no claim that it is a zero.
+\end{center}
+\topic{The Riemann Hypothesis}
+Inside the shaded strip, every zero must lie on its middle line.
+\[
+ \boxed{\quad \zeta(a+bi)=0,\quad 0<a<1\quad\Longrightarrow\quad a=\tfrac12.\quad}
+\]
+The proof uses a known equivalence to reduce the full statement
+to this strip. The familiar zeros $-2,-4,-6,\ldots$ are excluded.
+At $s=1$ zeta has a pole, where its values become unbounded.
+
+\note{\textbf{Try it.} Which of $0.2+3i$, $0.5+3i$ and $0.8+3i$
+could be a zero under this rule? Does the rule guarantee that it is one?}
+
+\pagehead{02 / THE FUNCTION}{How do primes get into zeta?}
+At $s=2$, zeta adds the reciprocals of all positive squares.
+\[
+ \zeta(2)=1+\frac14+\frac19+\frac1{16}+\frac1{25}+\cdots
+\]
+Try building that sum using only the primes 2 and 3. Pick
+one term from each bracket and multiply.
+\[
+ \left(1+\frac1{2^2}+\frac1{4^2}+\cdots\right)
+ \left(1+\frac1{3^2}+\frac1{9^2}+\cdots\right)
+\]
+\begin{center}
+\begin{tabular}{c|ccc}
+$\times$ & $1$ & $1/3^2$ & $1/9^2$\\ \hline
+$1$ & $1$ & $1/3^2$ & $1/9^2$\\
+$1/2^2$ & $1/2^2$ & $\color{sea}1/6^2$ & $1/18^2$\\
+$1/4^2$ & $1/4^2$ & $1/12^2$ & $1/36^2$
+\end{tabular}
+\end{center}
+The green entry appears because $2\times3=6$. Where is $1/25$?
+It cannot occur yet. We need the bracket for 5.
+
+\topic{Give every prime its own bracket}
+Every positive integer has a unique prime factorization. For
+$60=2^2\cdot3\cdot5$, choose $1/4^2$, $1/3^2$ and $1/5^2$,
+then 1 everywhere else. We get $1/60^2$ exactly once.
+
+The same idea works for $\zeta(s)=\sum_{n=1}^{\infty}1/n^s$
+when the real part of $s$ exceeds 1. Inside our strip this series
+fails to converge. Mathematicians extend the function there by
+a method called \emph{analytic continuation}. That extension is
+what we mean by $\zeta$ in the question.
+
+\note{\textbf{Answer to page 1.} Only $0.5+3i$ passes the test.
+Being on the line is necessary. We still need $\zeta(s)=0$.}
+
+\pagehead{03 / THE STRATEGY}{Why is one side enough?}
+Suppose we could show that zeta has no zero in the right half
+of the strip. What would stop a zero hiding on the left?
+\begin{center}
+\begin{tikzpicture}[x=8cm,y=.8cm]
+\fill[orange!13] (.5,0) rectangle (1,3);
+\draw[ink] (0,3)--(0,0)--(1,0)--(1,3);
+\draw[sea,very thick] (.5,0)--(.5,3);
+\draw[->,dashed,thick] (.21,1.8)--(.79,1.8);
+\foreach \x in {.2,.8} {\fill[ink] (\x,1.8) circle (2pt);
+\draw[dotted] (\x,1.8)--(\x,0);}
+\foreach \x in {0,0.2,0.5,0.8,1} \node[below] at (\x,0) {$\x$};
+\node at (.2,2.35) {$s$};
+\node at (.8,2.35) {$1-\bar s$};
+\node at (.75,.7) {\small forbidden};
+\end{tikzpicture}
+\end{center}
+\topic{Reflect a hypothetical zero}
+A symmetry theorem for zeta says that if $s$ is a zero in the
+strip, so is $1-\bar s$. The bar changes the sign of the vertical
+coordinate. Watch the two minus signs cancel.
+\[
+ s=0.2+3i,\qquad 1-\bar s=1-(0.2-3i)=0.8+3i.
+\]
+In general the new horizontal coordinate is $1-a$. If $a<1/2$,
+then $1-a>1/2$. A left-hand zero would force a forbidden
+right-hand zero. The middle line survives because $1-1/2=1/2$.
+
+\topic{What remains to prove?}
+The repository proves the right-hand claim for a whole family
+of functions called $L$-functions. Each uses a repeating pattern
+of weights $\chi(n)$ in the sum $\sum \chi(n)/n^s$ for $a>1$.
+Such a pattern, called a Dirichlet character,
+also obeys $\chi(mn)=\chi(m)\chi(n)$. Taking all weights equal
+to 1 gives zeta. Working with the family lets us compare different
+patterns and count their zeros together.
+
+\note{\textbf{Try it.} Two dots at $0.4+6i$ and $0.6+6i$ obey the
+symmetry perfectly. Why does symmetry alone leave work to do?}
+
+\pagehead{04 / THE ESTIMATE}{Measure the same grid twice}
+Imagine a floor with a dot every two steps across and every
+three steps up. The dots form a \textbf{lattice}. One repeating
+rectangle has area $2\times3=6$. In higher dimensions the
+corresponding volume is called the \textbf{covolume}.
+\begin{center}
+\begin{tikzpicture}[scale=.48]
+\fill[sea!20] (2,0) rectangle (4,3);
+\draw[step=1,gray!30] (0,0) grid (8,6);
+\draw[sea,thick] (2,0) rectangle (4,3);
+\foreach \x in {0,2,4,6,8} \foreach \y in {0,3,6}
+\fill[ink] (\x,\y) circle (2.3pt);
+\node at (3,1.5) {$6$};
+\end{tikzpicture}
+\end{center}
+The proof builds a lattice from mathematical objects called
+forms. Their coordinates carry information about divisibility
+by primes. Three results let us measure the same lattice twice.
+
+\textbf{A.} Find short forms. Short vectors help put an upper
+bound on volume. \textbf{B.} Find enough independent directions.
+A hundred arrows along one line still enclose no area.
+\textbf{C.} Use a determinant, the higher-dimensional version
+of an area calculation, to give a lower bound.
+
+\topic{See the cancellation with small numbers}
+Suppose the estimates for a corrected measurement $V$ give
+\[
+ 100\le V\le100-5R+10.
+\]
+Then $100\le110-5R$. Add $5R$ to both sides and subtract
+100. We get $5R\le10$, hence $R\le2$. Even without finding
+$V$, we have bounded the unknown error $R$ from above.
+
+The Lean theorem \code{star_inequality}
+gives $mR_{\rm total}\le fa(\log b)^5$. Here $m$ counts repeated
+operations called lifts, $f,a,b$ describe the construction and
+$R_{\rm total}$ combines errors in weighted prime sums.
+
+\note{\textbf{Check.} Would $R=-20$ violate our toy bound?
+No. An upper bound still allows large negative values.}
+
+\pagehead{05 / THE ERROR}{Where does the half come from?}
+Give a prime power $p^k$ the score $\log p$ for $k\ge1$. Give
+everything else zero. Here $\log$ is the natural logarithm.
+\begin{center}
+\begin{tabular}{@{}ccl@{}}\toprule
+Number & Score & Reason\\\midrule
+$8$ & $\log 2$ & $8=2^3$\\
+$9$ & $\log 3$ & $9=3^2$\\
+$10$ & $0$ & $10=2\cdot5$ uses two primes\\\bottomrule
+\end{tabular}
+\end{center}
+Keep numbers leaving remainder 1 on division by
+$Q$. A second test using a prime $d$ multiplies the score by
+0, 1 or 2. Call the resulting score $\lambda(n)$, setting it to zero
+for discarded numbers. Up to a cutoff $x$, the proof measures
+\[
+ R_{d,Q}(x)=
+ \underbrace{\sum_{n\le x}\lambda(n)\left(\frac1n-\frac1x\right)}_{\text{weighted total}}
+ -\underbrace{\left(\frac{\log x}{\varphi(Q)}+c_{d,Q}\right)}_{\text{predicted part}} .
+\]
+Here $\varphi(Q)$ counts the integers from 1 to $Q$ coprime to
+$Q$, and $c_{d,Q}$ stays fixed as $x$ changes. At $x=10$ the
+factor for $n=5$ is $1/10$. At the cutoff itself it is zero.
+
+\topic{Divide by the number of lifts}
+Connecting page 4's total error to this particular error takes
+a separate comparison. In \code{OneSidedBound.lean}, the proof
+arranges $m\ge\sqrt{x}$ and $\log b\le2x^\delta$. For small
+positive $\delta$ one term is bounded as follows.
+\[
+ \frac{(\log b)^6}{m}\le\frac{(2x^\delta)^6}{\sqrt{x}}
+ =64x^{-1/2+6\delta}.
+\]
+That square root explains the half. Choose $6\delta\le\varepsilon$.
+After controlling the other terms, the proof gets, for every
+$\varepsilon>0$ and all sufficiently large $x$,
+\[
+ \boxed{R_{d,Q}(x)\le(128\varphi(Q)+32)x^{-1/2+\varepsilon}.}
+\]
+\note{\textbf{Which numbers qualify?} For zeta we can use $Q=18480$
+and any prime $d$ leaving remainder $9239$ on division by $Q$.}
+
+\pagehead{06 / THE CRUCIAL STEP}{How can an error rule out a zero?}
+Test a possible zero $\rho$ with real part $0.8$. Choose a number
+$\beta$ strictly between $0.5$ and $0.8$, say $0.65$. Set
+$\varepsilon=0.15$. Page 5 now gives exactly the power we need.
+\[
+ -0.5+0.15=-0.35=0.65-1=\beta-1.
+\]
+\topic{Count zeros at one point}
+A zero can occur more than once. At $t=2$, the function
+$(t-2)^3$ has a zero of order 3. A function that is nonzero
+there contributes 0. Orders are nonnegative, so if their sum is
+zero, every single order must be zero.
+
+\topic{Why should that sum be zero?}
+The argument in \code{Zeros/Criterion.lean} compares two
+families at $\rho$. The second family multiplies the original
+weights by a sign or zero depending on $d$ and $n$. This change
+is called a \emph{quadratic twist}. Two deep results do the work.
+
+\textbf{First, choose a useful prime.} A theorem supplies a prime
+$d$ in the required remainder class for which every twisted
+function is nonzero throughout the region
+$\operatorname{Re}s\ge\beta$, $|\operatorname{Im}s|\le|\operatorname{Im}\rho|$.
+This includes $\rho$ and the real points needed for the comparison.
+
+\textbf{Next, compare the orders.} The estimate on page 5 holds
+for every eligible prime, so it holds for this particular $d$.
+An analytic theorem uses that estimate and the real-point
+condition to equate the totals at $\rho$, after removing poles.
+\[
+ \text{sum of original orders}=\text{sum of twisted orders}=0.
+\]
+Every original order is zero. This includes the character with weight 1 on numbers coprime to $Q$ and 0 elsewhere. Its function equals zeta times a finite product of factors $1-p^{-s}$ for primes dividing $Q$. A zero of zeta would force this function to vanish too. For
+any real part $a>1/2$ we can repeat the argument with
+$\beta=(a+1/2)/2$. The point $\rho=1$ is handled separately.
+
+\note{\textbf{Answer to page 3.} Symmetry allows a pair of zeros.
+The order argument excludes the right member, so the left one
+cannot exist either.}
+
+\pagehead{07 / THE LEAN PROOF}{Why are there two ones?}
+Open \code{src/Main.lean}. Here is the final step, split over two lines.
+\begin{verbatim}
+theorem riemannHypothesis : RiemannHypothesis :=
+  New.zeta_zeros_on_line New.grh
+\end{verbatim}
+The lowercase name labels the proof. The uppercase name gives
+the statement Lean expects. Read the last line from right to left.
+\code{New.grh} supplies the right-hand result. The lemma
+\code{New.zeta_zeros_on_line} turns it into the claim about zeta.
+
+\topic{Follow the goal as it changes}
+In \code{src/New/Main.lean} the lemma calls the supplied result
+\code{h}. Here is its proof body.
+{\small
+\begin{verbatim}
+  apply TauCeti.riemannHypothesis_iff_mem_Ioo.mpr
+  intro s hz hs
+  apply New.zeros_on_line h 1 1 s hs.1 hs.2
+  simpa only [LFunction_modOne_eq] using hz
+\end{verbatim}
+}
+\textbf{1. Narrow the question.} The equivalence on the first line
+lets us work inside the open strip. The goal is now to show
+that every zeta zero there has real part $1/2$.
+
+\textbf{2. Pick any zero.} We name the point \code{s}, the evidence
+that $\zeta(s)=0$ is \code{hz}, and the evidence that it lies inside
+the strip is \code{hs}. Its two parts give $0<a$ and $a<1$.
+
+\textbf{3. Use symmetry.} Page 3's reasoning is packaged in
+\code{New.zeros_on_line}. The first 1 selects modulus 1. The
+second selects the character whose weights are all 1. One task
+remains. Show that this particular $L$-function vanishes at $s$.
+
+\textbf{4. Use what we already know.} The last line rewrites that
+$L$-function as zeta. The goal now says $\zeta(s)=0$. We have
+had exactly that evidence since line 2. It is \code{hz}.
+
+\note{\textbf{Scope.} This is a guided reading of the local Lean proof.
+The lattice estimates, analytic comparison and symmetry theorems
+are used here as results. Their proofs are separate parts of the
+project and its libraries.}
+\end{document}
