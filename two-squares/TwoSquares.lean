@@ -17,7 +17,8 @@ theorem even_of_four (x y n : Nat) (h : x^2 + y^2 = 4*n) : x % 2 = 0 := by
   have zero : x^2 % 4 = 0 := by omega
   have evenSquare : x^2 % 2 = 0 := by omega
   rw [Nat.pow_two, Nat.mul_mod] at evenSquare
-  by_contra odd
+  apply Classical.byContradiction
+  intro odd
   rw [show x % 2 = 1 by omega] at evenSquare
   contradiction
 
@@ -32,7 +33,7 @@ theorem descent (r k x y : Nat) : x^2 + y^2 ≠ 4^r * (4*k + 3) := by
   | zero => simpa using impossible x y k
   | succ r ih =>
     intro h
-    rw [Nat.pow_succ', Nat.mul_assoc] at h
+    rw [Nat.pow_succ' 4 r, Nat.mul_assoc] at h
     have hx := even_of_four x y _ h
     have hy := even_of_four y x _ ((Nat.add_comm _ _).trans h)
     rw [halve x hx, halve y hy, ← Nat.mul_add] at h
