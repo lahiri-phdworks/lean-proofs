@@ -33,7 +33,7 @@ theorem descent (r k x y : Nat) : x^2 + y^2 ≠ 4^r * (4*k + 3) := by
   | zero => simpa using impossible x y k
   | succ r ih =>
     intro h
-    rw [Nat.pow_succ' 4 r, Nat.mul_assoc] at h
+    rw [show 4^(r+1) = 4 * 4^r from Nat.pow_succ', Nat.mul_assoc] at h
     have hx := even_of_four x y _ h
     have hy := even_of_four y x _ ((Nat.add_comm _ _).trans h)
     rw [halve x hx, halve y hy, ← Nat.mul_add] at h
