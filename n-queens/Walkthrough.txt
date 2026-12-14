@@ -1,0 +1,6 @@
+Build completed successfully (4 jobs).
+[[2, 0, 3, 1], [1, 3, 0, 2]]
+[1, 1, 0, 0, 2, 10, 4, 40, 92]
+'NQueens.solutions' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NQueens.no_three' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NQueens.unique_boards' depends on axioms: [propext, Classical.choice, Quot.sound]
