@@ -35,6 +35,7 @@ jobs:
           - n-queens
           - house-robber
           - towers-of-hanoi
+          - monty-hall
     steps:
       - uses: actions/checkout@v4
         with:
