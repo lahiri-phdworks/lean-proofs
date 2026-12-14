@@ -55,4 +55,27 @@ theorem no_three (b : List Nat) (len : b.length = 3) : ¬ Valid 3 b := by
   rw [show solve 3 = [] by decide] at h
   contradiction
 
+-- A child determines its parent uniquely by deleting the first row.
+theorem distinct_extensions (n : Nat) (parents : List (List Nat)) (h : parents.Nodup) :
+    (parents.flatMap (extend n)).Nodup := by
+  induction parents with
+  | nil => simp
+  | cons rest more ih =>
+    obtain ⟨fresh, unique⟩ := List.nodup_cons.mp h
+    rw [List.flatMap_cons, List.nodup_append]
+    refine ⟨?_, ih unique, ?_⟩
+    · apply List.pairwise_map.mpr
+      apply List.Pairwise.filter
+      exact (List.nodup_range (n := n)).imp (fun ne eq => ne (List.cons.inj eq).1)
+    · intro a ha b hb eq
+      obtain ⟨c, _, rfl⟩ := List.mem_map.mp ha
+      obtain ⟨other, member, child⟩ := List.mem_flatMap.mp hb
+      obtain ⟨d, _, rfl⟩ := List.mem_map.mp child
+      exact fresh ((List.cons.inj eq).2.symm ▸ member)
+
+theorem unique_boards (n k : Nat) : (search n k).Nodup := by
+  induction k with
+  | zero => simp [search]
+  | succ k ih => exact distinct_extensions n _ ih
+
 end NQueens

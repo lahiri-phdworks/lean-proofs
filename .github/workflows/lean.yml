@@ -32,6 +32,9 @@ jobs:
           - infinite-primes
           - missing-corners
           - two-squares
+          - n-queens
+          - house-robber
+          - towers-of-hanoi
     steps:
       - uses: actions/checkout@v4
         with:

@@ -6,3 +6,4 @@ example : Valid 4 [1,3,0,2] := ((solutions 4 _).mp (by decide)).2
 example : (solve 4).length = 2 := by decide
 #print axioms NQueens.solutions
 #print axioms NQueens.no_three
+#print axioms NQueens.unique_boards

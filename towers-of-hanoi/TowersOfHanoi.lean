@@ -78,7 +78,7 @@ theorem away (n : Nat) (p q : Peg) (h : p ≠ q) : cost (tower n p) q + 1 = 2^n 
     have diff : p ≠ spare p q := by cases p <;> cases q <;> first | contradiction | decide
     have prev := ih _ diff
     unfold tower at prev ⊢
-    rw [List.replicate_succ, cost, if_neg h, List.length_replicate, Nat.pow_succ]
+    rw [List.replicate_succ, cost, ite_eq_right h, List.length_replicate, Nat.pow_succ]
     omega
 
 theorem size {xs ys m} (h : Legal xs m ys) : xs.length = ys.length := by
@@ -103,12 +103,12 @@ theorem drop_one {xs ys m} (h : Legal xs m ys) (t : Peg) :
     rw [cost, cost, len]
     by_cases a : p = t
     · subst t
-      rw [if_pos rfl, if_neg (Ne.symm diff), rev, home]
+      rw [ite_eq_left rfl, ite_eq_right (Ne.symm diff), rev, home]
       have := away n _ _ dp
       omega
     by_cases b : q = t
     · subst t
-      rw [if_neg diff, if_pos rfl, home]
+      rw [ite_eq_right diff, ite_eq_left rfl, home]
       have := away n _ _ dq
       omega
     · have other : spare p q = t := by
@@ -119,7 +119,7 @@ theorem drop_one {xs ys m} (h : Legal xs m ys) (t : Peg) :
       have aq : spare p q ≠ spare q t := by
         rw [other]
         cases q <;> cases t <;> first | contradiction | decide
-      rw [if_neg a, if_neg b]
+      rw [ite_eq_right a, ite_eq_right b]
       have u := away n _ _ ap
       have v := away n _ _ aq
       omega
